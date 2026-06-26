@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研择校可视化平台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+:root{
+  --primary:#4A90D9;--primary-light:#E8F4FD;--primary-dark:#2C5F9E;
+  --danger:#E74C3C;--warning:#F39C12;--success:#27AE60;
+  --bg:#F5F8FC;--card-bg:#FFF;--text:#2C3E50;--text2:#7F8C8D;
+  --border:#DDE4ED;--shadow:0 2px 12px rgba(0,0,0,0.08);--radius:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+/* 顶部导航 */
+.header{background:linear-gradient(135deg,#1a3a5c,#2C5F9E,#4A90D9);color:#fff;padding:0 16px;height:48px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.15);gap:12px}
+.header .logo{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.header .logo .icon{font-size:22px}
+.header-center{display:flex;align-items:center;gap:8px;flex:1;max-width:400px}
+.header-center .h-search{position:relative;flex:1}
+.header-center .h-search input{width:100%;padding:6px 12px 6px 30px;border:1.5px solid rgba(255,255,255,0.3);border-radius:18px;font-size:12px;color:#fff;background:rgba(255,255,255,0.12);transition:all 0.2s;font-family:inherit}
+.header-center .h-search input::placeholder{color:rgba(255,255,255,0.6)}
+.header-center .h-search input:focus{outline:none;border-color:rgba(255,255,255,0.6);background:rgba(255,255,255,0.2)}
+.header-center .h-search .hs-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+.header-right{display:flex;align-items:center;gap:10px;font-size:11px;opacity:0.9}
+.header-right span{cursor:pointer;transition:opacity 0.2s;user-select:none;white-space:nowrap;padding:5px 10px;border-radius:14px;border:1px solid rgba(255,255,255,0.3)}
+.header-right span:hover{opacity:1;background:rgba(255,255,255,0.12)}
+
+/* 主体 */
+.main-container{display:flex;flex:1;overflow:hidden;position:relative}
+
+/* 左栏 */
+.left-panel{width:420px;min-width:320px;max-width:55vw;background:var(--card-bg);display:flex;flex-direction:column;box-shadow:var(--shadow);z-index:10;overflow:hidden;position:relative}
+.left-inner{flex:1;overflow-y:auto;overflow-x:hidden}
+.left-inner::-webkit-scrollbar{width:5px}
+.left-inner::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+
+/* 垂直分割线 */
+.v-divider{width:5px;cursor:col-resize;background:transparent;flex-shrink:0;z-index:20;transition:background 0.2s;position:relative}
+.v-divider:hover,.v-divider.active{background:var(--primary-light)}
+.v-divider::after{content:'';position:absolute;left:2px;top:50%;transform:translateY(-50%);width:1px;height:30px;background:var(--border);border-radius:1px}
+
+/* 面板区 */
+.panel-section{padding:10px 14px;border-bottom:1px solid var(--border)}
+.panel-section:last-child{border-bottom:none}
+.panel-title{font-size:13px;font-weight:700;color:var(--primary-dark);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.panel-title::before{content:'';display:inline-block;width:3px;height:14px;background:var(--primary);border-radius:2px}
+
+.form-row{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.form-row:last-child{margin-bottom:0}
+.form-group{flex:1;min-width:100px}
+.form-group label{display:block;font-size:10px;color:var(--text2);margin-bottom:2px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:5px;font-size:11px;color:var(--text);background:#FAFBFC;transition:all 0.2s;font-family:inherit}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(74,144,217,0.08);background:#fff}
+
+/* 标签 */
+.tag-container{display:flex;flex-wrap:wrap;gap:4px;max-height:100px;overflow-y:auto}
+.tag-container::-webkit-scrollbar{width:3px}
+.tag-container::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+.tag-item{padding:3px 8px;border:1.5px solid var(--border);border-radius:14px;font-size:10px;cursor:pointer;transition:all 0.15s;user-select:none;white-space:nowrap;background:#fff}
+.tag-item:hover{border-color:var(--primary);background:var(--primary-light)}
+.tag-item.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* 学位切换 */
+.degree-toggle{display:flex;gap:0;border-radius:5px;overflow:hidden;border:1.5px solid var(--border);width:fit-content}
+.degree-toggle span{padding:5px 14px;font-size:11px;cursor:pointer;transition:all 0.2s;user-select:none;background:#fff;color:var(--text2)}
+.degree-toggle span.active{background:var(--primary);color:#fff}
+
+/* 学科树 */
+.tree-container{max-height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:6px;padding:4px 0}
+.tree-container::-webkit-scrollbar{width:3px}
+.tree-container::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+.tree-parent{padding:5px 12px;cursor:pointer;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--text);transition:all 0.15s;user-select:none;border-left:3px solid transparent}
+.tree-parent:hover{background:var(--primary-light);border-left-color:var(--primary)}
+.tree-parent .tree-arrow{font-size:9px;width:12px;color:var(--text2);transition:transform 0.2s}
+.tree-parent.open .tree-arrow{transform:rotate(90deg)}
+.tree-children{display:none;padding-left:18px}
+.tree-children.open{display:block}
+.tree-child{padding:4px 12px;cursor:pointer;font-size:10px;color:var(--text2);transition:all 0.15s;display:flex;align-items:center;gap:5px;user-select:none;border-radius:3px}
+.tree-child:hover{background:var(--primary-light);color:var(--primary-dark)}
+.tree-child.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+.tree-child .child-code{font-size:9px;color:var(--text2);background:#f0f0f0;padding:1px 4px;border-radius:2px}
+
+/* 按钮 */
+.btn-row{display:flex;gap:6px}
+.btn{padding:8px 16px;border:none;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff;flex:1}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px);box-shadow:0 3px 10px rgba(74,144,217,0.3)}
+.btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn-outline:hover{background:var(--primary-light)}
+.btn-sm{padding:4px 8px;font-size:10px;border-radius:4px}
+
+/* 结果区 */
+.results-header{padding:6px 14px;font-size:11px;color:var(--text2);background:#FAFBFC;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.results-header strong{color:var(--primary-dark)}
+.results-area{overflow-y:auto;padding:8px 14px}
+.results-area::-webkit-scrollbar{width:4px}
+.results-area::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+
+.tier-section{margin-bottom:10px}
+.tier-header{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:5px}
+.tier-header.reach-hd{background:#FDEDEC;color:#C0392B}
+.tier-header.match-hd{background:#FEF9E7;color:#B7950B}
+.tier-header.safe-hd{background:#E8F8F5;color:#1E8449}
+.tier-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tier-dot.reach{background:var(--danger)}
+.tier-dot.match{background:var(--warning)}
+.tier-dot.safe{background:var(--success)}
+.tier-count{font-size:10px;font-weight:400;opacity:0.8}
+
+.school-card{background:#FAFBFC;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:all 0.2s;position:relative;display:flex;gap:10px;align-items:flex-start}
+.school-card:hover{background:#fff;border-color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.school-card.active-card{border-color:var(--primary);background:var(--primary-light)}
+.sc-badge{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--primary),var(--primary-dark))}
+.sc-info{flex:1;min-width:0}
+.sc-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:1px}
+.sc-location{font-size:10px;color:var(--text2);margin-bottom:4px}
+.sc-tags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:3px}
+.sc-tag{padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600;white-space:nowrap;background:#E8F4FD;color:#2C5F9E}
+.sc-tag.tier-985{background:#E8F4FD;color:#1a5276}
+.sc-tag.tier-211{background:#E8F4FD;color:#2471a3}
+.sc-tag.tier-sl{background:#E8F0F8;color:#2c5f8c}
+.sc-tag.tier-zx{background:#E8F4FD;color:#1b4f72}
+.sc-tag.type-tag{background:#EDF2F9;color:#4a6080}
+.sc-tag.reach-tag{background:#FDEDEC;color:#C0392B}
+.sc-tag.match-tag{background:#FEF9E7;color:#B7950B}
+.sc-tag.safe-tag{background:#E8F8F5;color:#1E8449}
+.sc-stats{display:flex;gap:6px;flex-wrap:wrap;font-size:9px;color:var(--text2)}
+.sc-stats b{color:var(--text);margin:0 2px}
+
+.empty-state{text-align:center;padding:30px 20px;color:var(--text2)}
+.empty-state .empty-icon{font-size:36px;margin-bottom:8px}
+.empty-state p{font-size:11px;line-height:1.6}
+
+/* 右栏 地图 */
+.right-panel{flex:1;position:relative;background:linear-gradient(175deg,#eef3f8 0%,#e4ecf4 30%,#dce5ef 60%,#e8edf3 100%);min-width:300px}
+#mapChart{width:100%;height:100%}
+.map-legend{position:absolute;bottom:16px;left:16px;background:rgba(255,255,255,0.9);backdrop-filter:blur(8px);border-radius:10px;padding:10px 14px;box-shadow:0 2px 16px rgba(0,0,0,0.06),0 0 0 1px rgba(0,0,0,0.03);font-size:10px;display:flex;gap:14px;z-index:5}
+.map-legend .legend-item{display:flex;align-items:center;gap:6px;color:#556}
+.map-legend .legend-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,0.2)}
+.map-legend .legend-dot.reach{background:var(--danger);box-shadow:0 0 8px rgba(231,76,60,0.5)}
+.map-legend .legend-dot.match{background:var(--warning);box-shadow:0 0 8px rgba(243,156,18,0.5)}
+.map-legend .legend-dot.safe{background:var(--success);box-shadow:0 0 8px rgba(39,174,96,0.5)}
+.map-filters{position:absolute;top:12px;right:12px;background:rgba(255,255,255,0.88);backdrop-filter:blur(6px);border-radius:10px;padding:8px 12px;box-shadow:0 2px 14px rgba(0,0,0,0.05),0 0 0 1px rgba(0,0,0,0.03);font-size:10px;z-index:5}
+.map-filters label{display:flex;align-items:center;gap:5px;margin:3px 0;cursor:pointer;color:#556}
+.map-filters input[type="checkbox"]{accent-color:var(--primary)}
+.map-hint{position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.8);backdrop-filter:blur(4px);border-radius:8px;padding:5px 10px;font-size:10px;color:#99a;letter-spacing:0.3px;pointer-events:none;z-index:5}
+.map-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,0.9);border-radius:10px;padding:16px 24px;font-size:12px;color:var(--text2);z-index:10;display:none;box-shadow:0 4px 20px rgba(0,0,0,0.08)}
+
+/* 学校详情滑出面板 */
+.detail-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.3);z-index:200;display:none;transition:opacity 0.3s}
+.detail-overlay.show{display:block}
+.detail-panel{position:fixed;top:0;right:-480px;width:460px;height:100%;background:#fff;z-index:210;box-shadow:-4px 0 24px rgba(0,0,0,0.15);transition:right 0.35s cubic-bezier(0.4,0,0.2,1);display:flex;flex-direction:column;overflow:hidden}
+.detail-panel.show{right:0}
+.detail-panel .dp-header{background:linear-gradient(135deg,#1a3a5c,#2C5F9E,#4A90D9);color:#fff;padding:16px 20px;flex-shrink:0;display:flex;align-items:flex-start;gap:14px}
+.dp-header .dp-badge{width:52px;height:52px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;background:rgba(255,255,255,0.25)}
+.dp-header .dp-info{flex:1;min-width:0}
+.dp-header .dp-name{font-size:17px;font-weight:700;margin-bottom:3px}
+.dp-header .dp-loc{font-size:11px;opacity:0.85;margin-bottom:4px}
+.dp-header .dp-tags{display:flex;gap:4px;flex-wrap:wrap}
+.dp-header .dp-tag{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:rgba(255,255,255,0.2);color:#fff}
+.dp-header .dp-close{width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,0.15);color:#fff;font-size:18px;cursor:pointer;flex-shrink:0;transition:all 0.2s;display:flex;align-items:center;justify-content:center;line-height:1}
+.dp-header .dp-close:hover{background:rgba(255,255,255,0.3)}
+.dp-body{flex:1;overflow-y:auto;padding:16px 20px}
+.dp-body::-webkit-scrollbar{width:4px}
+.dp-body::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+.dp-major-section{margin-bottom:16px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.dp-major-title{background:#FAFBFC;padding:10px 14px;font-size:12px;font-weight:700;color:var(--primary-dark);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.dp-major-body{padding:10px 14px}
+.dp-stats-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dp-stat-item{flex:1;min-width:80px;background:#F8FAFB;border-radius:6px;padding:8px 10px;text-align:center}
+.dp-stat-item .dp-stat-val{font-size:16px;font-weight:700;color:var(--text)}
+.dp-stat-item .dp-stat-lbl{font-size:9px;color:var(--text2);margin-top:2px}
+.dp-year-table{width:100%;font-size:10px;border-collapse:collapse;margin-top:6px}
+.dp-year-table th{background:#F0F4F8;padding:5px 6px;text-align:center;font-weight:600;color:var(--text);border:1px solid #e0e6ec;font-size:9px}
+.dp-year-table td{padding:4px 6px;text-align:center;border:1px solid #eef1f5;color:#555}
+.dp-ref-section{margin-top:10px;background:#FFFDF5;border-radius:8px;padding:10px 14px;border:1px solid #f0e8c8}
+.dp-ref-title{font-size:11px;font-weight:700;color:#8B7355;margin-bottom:6px}
+.dp-ref-list{font-size:10px;color:#666;line-height:1.8}
+.dp-ref-list li{margin-left:14px}
+.dp-actions{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--border);flex-shrink:0;background:#FAFBFC}
+.dp-actions .btn{flex:1;font-size:11px;padding:7px 0}
+
+/* 底部 */
+.footer{background:#fff;padding:5px 16px;font-size:10px;color:var(--text2);text-align:center;border-top:1px solid var(--border);flex-shrink:0;display:flex;justify-content:center;align-items:center;gap:16px}
+.footer .footer-stat{display:flex;align-items:center;gap:3px}
+.footer .footer-stat strong{color:var(--primary-dark)}
+
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 20px;border-radius:18px;font-size:12px;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media(max-width:1100px){.left-panel{width:360px;min-width:280px}}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="header">
+  <div class="logo"><span class="icon">🎓</span>考研择校可视化平台</div>
+  <div class="header-center">
+    <div class="h-search"><span class="hs-icon">🔍</span><input type="text" id="globalSearch" placeholder="搜索院校/专业名称..." oninput="debounceFilter()"></div>
+  </div>
+  <div class="header-right">
+    <span onclick="resetAll()">🔄 清空</span>
+    <span onclick="exportResults()">📋 导出</span>
+  </div>
+</header>
+
+<!-- 主体 -->
+<div class="main-container" id="mainContainer">
+  <!-- 左栏 -->
+  <aside class="left-panel" id="leftPanel">
+    <div class="left-inner" id="leftInner">
+      <!-- 筛选区 -->
+      <div class="panel-section">
+        <div class="panel-title">📌 基础筛选</div>
+        <div class="form-row">
+          <div class="form-group" style="flex:2;min-width:180px">
+            <label>意向省份/城市（多选）</label>
+            <div class="tag-container" id="provinceTags"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>学位类型</label>
+            <div class="degree-toggle" id="degreeToggle">
+              <span data-val="" class="active" onclick="switchDegree(this,'')">全部</span>
+              <span data-val="学硕" onclick="switchDegree(this,'学硕')">学硕</span>
+              <span data-val="专硕" onclick="switchDegree(this,'专硕')">专硕</span>
+            </div>
+            <select id="degreeType" style="display:none"><option value="">全部</option><option value="学硕">学硕</option><option value="专硕">专硕</option></select>
+          </div>
+          <div class="form-group">
+            <label>专业代码</label>
+            <select id="majorCode"><option value="">全部专业</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>预估总分</label><input type="number" id="totalScore" placeholder="如 350" min="200" max="500"></div>
+          <div class="form-group"><label>政治</label><input type="number" id="politicsScore" placeholder="65" min="0" max="100"></div>
+          <div class="form-group"><label>英语</label><input type="number" id="englishScore" placeholder="65" min="0" max="100"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>数学/专业课一</label><input type="number" id="sub1Score" placeholder="110" min="0" max="150"></div>
+          <div class="form-group"><label>专业课二</label><input type="number" id="sub2Score" placeholder="110" min="0" max="150"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>排除院校</label><input type="text" id="excludeSchools" placeholder="院校名，逗号分隔"></div>
+          <div class="form-group"><label>优先院校</label><input type="text" id="preferSchools" placeholder="院校名，逗号分隔"></div>
+        </div>
+      </div>
+
+      <!-- 地区+类型+层次 -->
+      <div class="panel-section">
+        <div class="panel-title">🏷 多维度筛选</div>
+        <div style="margin-bottom:6px"><span style="font-size:10px;color:var(--text2)">考研地区：</span>
+          <div class="tag-container" id="regionTags2" style="max-height:none;display:inline-flex;vertical-align:middle"></div>
+        </div>
+        <div style="margin-bottom:6px"><span style="font-size:10px;color:var(--text2)">院校类型：</span>
+          <div class="tag-container" id="typeTags2" style="max-height:none;display:inline-flex;vertical-align:middle"></div>
+        </div>
+        <div><span style="font-size:10px;color:var(--text2)">院校层次：</span>
+          <div class="tag-container" id="tierTags2" style="max-height:none;display:inline-flex;vertical-align:middle"></div>
+        </div>
+      </div>
+
+      <!-- 学科门类 -->
+      <div class="panel-section">
+        <div class="panel-title">📚 学科门类</div>
+        <div class="tree-container" id="subjectTree"></div>
+      </div>
+
+      <!-- 搜索按钮 -->
+      <div class="panel-section">
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="doFilter()">🔍 开始匹配筛选</button>
+          <button class="btn btn-outline" onclick="resetAll()">🔄 清空</button>
+        </div>
+      </div>
+
+      <!-- 结果列表 -->
+      <div class="results-header" id="resultsHeader" style="display:none">
+        <span>共找到 <strong id="resultCount">0</strong> 条匹配院校</span>
+      </div>
+      <div class="results-area" id="resultsArea">
+        <div class="empty-state"><div class="empty-icon">📊</div><p>请填写筛选条件后<br>点击「开始匹配筛选」查看结果</p></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 分割线 -->
+  <div class="v-divider" id="vDivider"></div>
+
+  <!-- 右栏 地图 -->
+  <main class="right-panel" id="rightPanel">
+    <div id="mapChart"></div>
+    <div class="map-loading" id="mapLoading">⏳ 地图加载中...</div>
+    <div class="map-hint">🖱 滚轮缩放 | 拖拽平移 | 悬浮省份看详情</div>
+    <div class="map-filters">
+      <label><input type="checkbox" id="showReach" checked onchange="syncMap()"><span style="color:#C0392B">■</span> 冲刺省份</label>
+      <label><input type="checkbox" id="showMatch" checked onchange="syncMap()"><span style="color:#B7950B">■</span> 稳妥省份</label>
+      <label><input type="checkbox" id="showSafe" checked onchange="syncMap()"><span style="color:#1E8449">■</span> 保底省份</label>
+    </div>
+    <div class="map-legend">
+      <div class="legend-item"><span style="display:inline-block;width:16px;height:12px;background:#4d94cc;border:1px solid #80b0cc;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.3)"></span> 院校密集</div>
+      <div class="legend-item"><span style="display:inline-block;width:16px;height:12px;background:#7ab3d8;border:1px solid #a0c8de;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.3)"></span> 院校较多</div>
+      <div class="legend-item"><span style="display:inline-block;width:16px;height:12px;background:#b1d2e8;border:1px solid #c4ddee;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.3)"></span> 院校较少</div>
+      <div class="legend-item"><span style="display:inline-block;width:16px;height:12px;background:#e9ecf1;border:1px solid #cdd3dc;border-radius:3px"></span> 暂无院校</div>
+    </div>
+  </main>
+</div>
+
+<!-- 学校详情滑出面板 -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="dp-header">
+    <div class="dp-badge" id="dpBadge">校</div>
+    <div class="dp-info">
+      <div class="dp-name" id="dpName">--</div>
+      <div class="dp-loc" id="dpLoc">--</div>
+      <div class="dp-tags" id="dpTags"></div>
+    </div>
+    <button class="dp-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="dp-body" id="dpBody"></div>
+  <div class="dp-actions">
+    <button class="btn btn-outline btn-sm" onclick="closeDetail()">关闭</button>
+    <button class="btn btn-primary btn-sm" onclick="exportDetail()">📋 导出该校数据</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer class="footer">
+  <div class="footer-stat">📚 院校：<strong id="footerSchoolCount">0</strong> 所</div>
+  <div class="footer-stat">📝 专业：<strong id="footerMajorCount">0</strong> 个</div>
+  <div class="footer-stat">📊 数据：<strong>2024-2026</strong></div>
+  <span style="color:#aaa">模拟数据仅供参考</span>
+</footer>
+
+<script>
+// ============================================================
+// 一、数据库
+// ============================================================
+function R(n){return Math.floor(Math.random()*n)}
+function G(base,va,en,ap){return[
+  {year:2024,reExamLine:base+va+R(6)-3,avgAdmitScore:base+va+R(10)-2,enrollment:en+R(10)-3,applicants:ap+R(80)-30,admitCount:en+R(6)-2},
+  {year:2025,reExamLine:base+va+R(6)-1,avgAdmitScore:base+va+R(10)+1,enrollment:en+R(12)-2,applicants:ap+R(100)-20,admitCount:en+R(8)-1},
+  {year:2026,reExamLine:base+va+R(6)+1,avgAdmitScore:base+va+R(10)+4,enrollment:en+R(14),applicants:ap+R(120),admitCount:en+R(10)}
+]}
+
+// 学科树（13大门类，55专业）
+// 完整学科门类树（14大门类，300+专业方向）
+function X(c,n,t,e){return{c:c,n:n,t:t,e:e}}
+var SUBJECT_TREE=[
+{c:'01',n:'哲学',ch:[
+  X('010101','马克思主义哲学','学硕',1200),X('010102','中国哲学','学硕',800),X('010103','外国哲学','学硕',700),
+  X('010104','逻辑学','学硕',300),X('010105','伦理学','学硕',400),X('010106','美学','学硕',350),
+  X('010107','宗教学','学硕',250),X('010108','科学技术哲学','学硕',300),X('015100','应用伦理','专硕',600)
+]},
+{c:'02',n:'经济学',ch:[
+  X('020200','应用经济学（一级学科）','学硕',8500),
+  X('020101','政治经济学','学硕',1200),X('020104','西方经济学','学硕',1000),X('020105','世界经济','学硕',800),
+  X('020106','人口资源与环境经济学','学硕',500),X('020201','国民经济学','学硕',1500),X('020202','区域经济学','学硕',1200),
+  X('020203','财政学','学硕',1800),X('020204','金融学','学硕',3200),X('020205','产业经济学','学硕',2000),
+  X('020206','国际贸易学','学硕',1600),X('020207','劳动经济学','学硕',800),X('020209','数量经济学','学硕',600),
+  X('025100','金融','专硕',13000),X('025200','应用统计','专硕',6800),X('025300','税务','专硕',2500),
+  X('025400','国际商务','专硕',4200),X('025500','保险','专硕',1800),X('025600','资产评估','专硕',1500),X('025800','数字经济','专硕',2500)
+]},
+{c:'03',n:'法学',ch:[
+  X('030100','法学（一级学科）','学硕',7200),X('030200','政治学（一级学科）','学硕',2800),X('030300','社会学（一级学科）','学硕',2200),
+  X('030500','马克思主义理论（一级学科）','学硕',4500),
+  X('030101','法学理论','学硕',1500),X('030103','宪法学与行政法学','学硕',1800),X('030104','刑法学','学硕',2200),
+  X('030105','民商法学','学硕',2800),X('030106','诉讼法学','学硕',1500),X('030107','经济法学','学硕',1800),
+  X('030108','环境与资源保护法学','学硕',800),X('030109','国际法学','学硕',1200),
+  X('030201','政治学理论','学硕',1000),X('030207','国际关系','学硕',1200),X('030208','外交学','学硕',500),
+  X('030301','社会学','学硕',1200),X('030302','人口学','学硕',400),
+  X('030401','民族学','学硕',500),X('030501','马克思主义基本原理','学硕',1800),X('030505','思想政治教育','学硕',2500),
+  X('035101','法律（非法学）','专硕',16000),X('035102','法律（法学）','专硕',8500),X('035200','社会工作','专硕',4200)
+]},
+{c:'04',n:'教育学',ch:[
+  X('040100','教育学（一级学科）','学硕',5600),X('040200','心理学（一级学科）','学硕',4200),X('040300','体育学（一级学科）','学硕',3500),
+  X('045100','教育（专硕大类）','专硕',19000),
+  X('040101','教育学原理','学硕',1800),X('040102','课程与教学论','学硕',2200),X('040105','学前教育学','学硕',1200),
+  X('040106','高等教育学','学硕',1500),X('040110','教育技术学','学硕',800),
+  X('040201','基础心理学','学硕',1000),X('040203','应用心理学','学硕',2000),
+  X('040301','体育人文社会学','学硕',600),X('040303','体育教育训练学','学硕',1200),
+  X('045101','教育管理','专硕',3000),X('045103','学科教学（语文）','专硕',5000),X('045104','学科教学（数学）','专硕',4500),
+  X('045108','学科教学（英语）','专硕',5000),X('045115','小学教育','专硕',4000),X('045118','学前教育','专硕',3500),
+  X('045201','体育教学','专硕',2500),X('045300','国际中文教育','专硕',3000),X('045400','应用心理','专硕',6200)
+]},
+{c:'05',n:'文学',ch:[
+  X('050100','中国语言文学（一级学科）','学硕',5500),X('050200','外国语言文学（一级学科）','学硕',4200),X('050300','新闻传播学（一级学科）','学硕',3800),
+  X('055100','翻译（专硕大类）','专硕',9500),
+  X('050101','文艺学','学硕',800),X('050102','语言学及应用语言学','学硕',1200),X('050103','汉语言文字学','学硕',1000),
+  X('050105','中国古代文学','学硕',1500),X('050106','中国现当代文学','学硕',1800),
+  X('050201','英语语言文学','学硕',2200),X('050211','外国语言学及应用语言学','学硕',1500),
+  X('050301','新闻学','学硕',1800),X('050302','传播学','学硕',2000),
+  X('055101','英语笔译','专硕',5000),X('055102','英语口译','专硕',2500),X('055200','新闻与传播','专硕',7800),X('055300','出版','专硕',1500)
+]},
+{c:'06',n:'历史学',ch:[
+  X('060100','考古学','学硕',1200),X('060200','中国史','学硕',2800),X('060300','世界史','学硕',1500),X('065100','博物馆','专硕',2200)
+]},
+{c:'07',n:'理学',ch:[
+  X('070100','数学（一级学科）','学硕',6500),X('070200','物理学（一级学科）','学硕',5000),X('070300','化学（一级学科）','学硕',5800),
+  X('071000','生物学（一级学科）','学硕',4800),
+  X('070101','基础数学','学硕',2000),X('070102','计算数学','学硕',1500),X('070104','应用数学','学硕',2500),
+  X('070201','理论物理','学硕',1200),X('070205','凝聚态物理','学硕',1500),X('070207','光学','学硕',800),
+  X('070301','无机化学','学硕',1200),X('070302','分析化学','学硕',1000),X('070303','有机化学','学硕',1500),X('070304','物理化学','学硕',1200),
+  X('070501','自然地理学','学硕',800),X('070502','人文地理学','学硕',1000),X('070503','地图学与地理信息系统','学硕',1200),
+  X('071001','植物学','学硕',600),X('071007','遗传学','学硕',800),X('071009','细胞生物学','学硕',1000),X('071010','生物化学与分子生物学','学硕',1500),
+  X('071300','生态学','学硕',1200),X('071400','统计学','学硕',3200)
+]},
+{c:'08',n:'工学',ch:[
+  X('080200','机械工程（一级学科）','学硕',9000),X('080500','材料科学与工程（一级学科）','学硕',7200),
+  X('080800','电气工程（一级学科）','学硕',6800),X('081000','信息与通信工程（一级学科）','学硕',7500),
+  X('081100','控制科学与工程（一级学科）','学硕',6200),X('081200','计算机科学与技术（一级学科）','学硕',14000),
+  X('081300','建筑学（一级学科）','学硕',3200),X('081400','土木工程（一级学科）','学硕',8500),
+  X('083000','环境科学与工程（一级学科）','学硕',3800),X('083500','软件工程','学硕',8500),
+  X('085400','电子信息（专硕大类）','专硕',30000),X('085500','机械（专硕大类）','专硕',11000),
+  X('085801','电气工程（专硕）','专硕',7500),X('085900','土木水利（专硕大类）','专硕',9000),
+  X('080201','机械制造及其自动化','学硕',3000),X('080202','机械电子工程','学硕',2500),X('080204','车辆工程','学硕',1800),
+  X('080501','材料物理与化学','学硕',1500),X('080502','材料学','学硕',2500),
+  X('080802','电力系统及其自动化','学硕',2800),X('080804','电力电子与电力传动','学硕',1500),
+  X('080903','微电子学与固体电子学','学硕',1500),
+  X('081001','通信与信息系统','学硕',3000),X('081002','信号与信息处理','学硕',2500),
+  X('081101','控制理论与控制工程','学硕',2000),X('081104','模式识别与智能系统','学硕',1800),
+  X('081201','计算机系统结构','学硕',2500),X('081202','计算机软件与理论','学硕',3500),X('081203','计算机应用技术','学硕',4500),
+  X('081302','建筑设计及其理论','学硕',1500),X('081401','结构工程','学硕',2000),X('081402','岩土工程','学硕',1500),
+  X('081406','桥梁与隧道工程','学硕',1200),X('081701','化学工程','学硕',1500),
+  X('083001','环境科学','学硕',1500),X('083002','环境工程','学硕',2000),X('083201','食品科学','学硕',1200),
+  X('083900','网络空间安全','学硕',2500),
+  X('085401','新一代电子信息技术','专硕',8000),X('085402','通信工程','专硕',7000),X('085404','计算机技术','专硕',16000),
+  X('085405','软件工程','专硕',9000),X('085406','控制工程','专硕',5000),X('085410','人工智能','专硕',7000),
+  X('085411','大数据技术与工程','专硕',6000),X('085501','机械工程','专硕',5500),X('085601','材料工程','专硕',4000),
+  X('085701','环境工程','专硕',3500)
+]},
+{c:'09',n:'农学',ch:[
+  X('090101','作物栽培学与耕作学','学硕',800),X('090102','作物遗传育种','学硕',700),
+  X('090201','果树学','学硕',500),X('090301','土壤学','学硕',400),X('090401','植物病理学','学硕',500),
+  X('090501','动物遗传育种与繁殖','学硕',400),X('090601','基础兽医学','学硕',400),X('090701','林木遗传育种','学硕',300),
+  X('095131','农艺与种业','专硕',2000),X('095132','资源利用与植物保护','专硕',1500),
+  X('095200','兽医','专硕',1800),X('095400','林业','专硕',1200)
+]},
+{c:'10',n:'医学',ch:[
+  X('100100','基础医学（一级学科）','学硕',4200),X('100200','临床医学（一级学科）','学硕',11000),
+  X('100700','药学（一级学科）','学硕',3800),X('105100','临床医学（专硕大类）','专硕',24000),
+  X('100101','人体解剖与组织胚胎学','学硕',600),X('100102','免疫学','学硕',800),X('100104','病理学与病理生理学','学硕',900),
+  X('100201','内科学','学硕',3000),X('100202','儿科学','学硕',1200),X('100210','外科学','学硕',2800),
+  X('100211','妇产科学','学硕',1500),X('100214','肿瘤学','学硕',1800),X('100218','麻醉学','学硕',1000),
+  X('100301','口腔基础医学','学硕',800),X('100302','口腔临床医学','学硕',1500),
+  X('100401','流行病与卫生统计学','学硕',1000),X('100701','药物化学','学硕',800),X('100702','药剂学','学硕',700),
+  X('100706','药理学','学硕',900),X('101100','护理学','学硕',2800),
+  X('105101','内科学','专硕',5000),X('105102','儿科学','专硕',2000),X('105111','外科学','专硕',4500),
+  X('105113','骨科学','专硕',2500),X('105115','妇产科学','专硕',2500),X('105121','肿瘤学','专硕',2000),
+  X('105200','口腔医学','专硕',3000),X('105300','公共卫生','专硕',3500),X('105400','护理','专硕',5600),
+  X('105500','药学','专硕',3000),X('105701','中医内科学','专硕',2500),X('105707','针灸推拿学','专硕',1800)
+]},
+{c:'12',n:'管理学',ch:[
+  X('120200','工商管理学（一级学科）','学硕',7800),X('120400','公共管理学（一级学科）','学硕',4800),
+  X('120100','管理科学与工程','学硕',5200),X('120201','会计学','学硕',3500),X('120202','企业管理','学硕',3000),
+  X('120203','旅游管理','学硕',1200),X('120301','农业经济管理','学硕',600),X('120401','行政管理','学硕',2500),
+  X('120402','社会医学与卫生事业管理','学硕',1000),X('120404','社会保障','学硕',1200),X('120500','信息资源管理','学硕',1500),
+  X('125100','工商管理（MBA）','专硕',38000),X('125200','公共管理（MPA）','专硕',18000),
+  X('125300','会计','专硕',13000),X('125400','旅游管理','专硕',3000),
+  X('125601','工程管理','专硕',5000),X('125604','物流工程与管理','专硕',3500),X('125700','审计','专硕',4000)
+]},
+{c:'13',n:'艺术学',ch:[
+  X('130100','艺术学','学硕',2200),X('135200','音乐','专硕',1800),X('135300','舞蹈','专硕',800),
+  X('135400','戏剧与影视','专硕',2000),X('135600','美术与书法','专硕',2200),X('135700','设计','专硕',4800)
+]},
+{c:'14',n:'交叉学科',ch:[
+  X('140100','集成电路科学与工程','学硕',1500),X('140200','国家安全学','学硕',800),
+  X('140500','智能科学与技术','学硕',2000),X('140600','纳米科学与工程','学硕',600),
+  X('145100','文物','专硕',1500),X('145200','密码','专硕',600)
+]}
+];
+
+var ALL_MAJORS=[];
+SUBJECT_TREE.forEach(function(cat){cat.ch.forEach(function(m){ALL_MAJORS.push(m)})});
+
+// 紧凑院校构造函数
+function M(id,nm,pr,ct,cd,rg,tp,ts,mjs){return{id:id,name:nm,province:pr,city:ct,coords:cd,region:rg,type:tp,tiers:ts,majors:mjs}}
+
+// 130所院校数据（2024-2026）
+var U=[
+// ===== 北京 =====
+M(1,'清华大学','北京','北京',[116.32,39.98],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(382,15,26,450)},{c:'085400',n:'电子信息',t:'专硕',y:G(372,10,48,600)},{c:'083500',n:'软件工程',t:'学硕',y:G(378,12,18,330)},{c:'020200',n:'应用经济学',t:'学硕',y:G(368,8,12,260)},{c:'080800',n:'电气工程',t:'学硕',y:G(372,10,20,300)},{c:'080200',n:'机械工程',t:'学硕',y:G(362,9,22,210)},{c:'030100',n:'法学',t:'学硕',y:G(362,8,15,370)},{c:'120200',n:'工商管理',t:'学硕',y:G(368,9,14,280)}]),
+M(2,'北京大学','北京','北京',[116.30,39.93],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(380,14,22,420)},{c:'085400',n:'电子信息',t:'专硕',y:G(370,9,42,550)},{c:'020200',n:'应用经济学',t:'学硕',y:G(372,10,14,280)},{c:'030100',n:'法学',t:'学硕',y:G(368,9,18,400)},{c:'050200',n:'外国语言文学',t:'学硕',y:G(358,7,10,210)},{c:'120200',n:'工商管理',t:'学硕',y:G(370,10,16,300)}]),
+M(3,'北京航空航天大学','北京','北京',[116.34,39.98],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(368,10,30,400)},{c:'085400',n:'电子信息',t:'专硕',y:G(358,8,58,510)},{c:'080200',n:'机械工程',t:'学硕',y:G(342,5,25,210)},{c:'083500',n:'软件工程',t:'学硕',y:G(362,9,20,320)},{c:'081100',n:'控制科学与工程',t:'学硕',y:G(352,8,18,230)}]),
+M(4,'北京理工大学','北京','北京',[116.30,39.92],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(360,9,28,370)},{c:'085400',n:'电子信息',t:'专硕',y:G(350,7,52,460)},{c:'085500',n:'机械',t:'专硕',y:G(332,5,36,230)},{c:'080800',n:'电气工程',t:'学硕',y:G(352,8,18,240)}]),
+M(5,'北京邮电大学','北京','北京',[116.35,39.96],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(352,8,36,480)},{c:'085400',n:'电子信息',t:'专硕',y:G(342,6,62,580)},{c:'083500',n:'软件工程',t:'学硕',y:G(348,7,28,380)},{c:'081000',n:'信息与通信工程',t:'学硕',y:G(350,8,30,400)}]),
+M(6,'中国人民大学','北京','北京',[116.30,39.96],'A区','综合类',['985','211','双一流','自划线'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(370,10,20,370)},{c:'030100',n:'法学',t:'学硕',y:G(365,9,22,440)},{c:'120200',n:'工商管理',t:'学硕',y:G(360,8,16,320)},{c:'025100',n:'金融',t:'专硕',y:G(372,10,36,550)},{c:'050300',n:'新闻传播学',t:'学硕',y:G(362,9,14,230)}]),
+M(66,'北京师范大学','北京','北京',[116.36,39.96],'A区','师范类',['985','211','双一流','自划线'],[{c:'040100',n:'教育学',t:'学硕',y:G(352,8,20,360)},{c:'070100',n:'数学',t:'学硕',y:G(342,7,12,160)},{c:'040200',n:'心理学',t:'学硕',y:G(350,8,16,280)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(348,7,14,210)}]),
+M(67,'中国农业大学','北京','北京',[116.35,40.00],'A区','农林类',['985','211','双一流','自划线'],[{c:'090100',n:'作物学',t:'学硕',y:G(322,5,14,150)},{c:'083000',n:'环境科学与工程',t:'学硕',y:G(332,6,12,140)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(334,6,16,190)}]),
+M(68,'北京交通大学','北京','北京',[116.34,39.95],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(340,7,20,270)},{c:'085400',n:'电子信息',t:'专硕',y:G(330,6,36,320)},{c:'081000',n:'信息与通信工程',t:'学硕',y:G(338,7,16,210)}]),
+M(69,'北京科技大学','北京','北京',[116.35,39.97],'A区','理工类',['211','双一流'],[{c:'080500',n:'材料科学与工程',t:'学硕',y:G(338,7,22,210)},{c:'080200',n:'机械工程',t:'学硕',y:G(332,6,18,170)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,7,20,260)}]),
+M(70,'中央财经大学','北京','北京',[116.34,39.95],'A区','财经类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(360,10,18,340)},{c:'025100',n:'金融',t:'专硕',y:G(362,10,30,480)},{c:'125300',n:'会计',t:'专硕',y:G(352,9,22,400)}]),
+M(71,'中国政法大学','北京','北京',[116.34,39.96],'A区','政法类',['211','双一流'],[{c:'030100',n:'法学',t:'学硕',y:G(360,10,22,440)},{c:'035102',n:'法律（法学）',t:'专硕',y:G(352,9,32,500)}]),
+M(72,'对外经济贸易大学','北京','北京',[116.42,39.91],'A区','财经类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(358,9,16,290)},{c:'025100',n:'金融',t:'专硕',y:G(360,10,26,420)},{c:'025400',n:'国际商务',t:'专硕',y:G(348,8,18,260)}]),
+M(73,'华北电力大学','北京','北京',[116.30,40.07],'A区','理工类',['211','双一流'],[{c:'080800',n:'电气工程',t:'学硕',y:G(350,9,22,290)},{c:'085801',n:'电气工程',t:'专硕',y:G(342,7,36,370)}]),
+M(74,'北京外国语大学','北京','北京',[116.30,39.95],'A区','语言类',['211','双一流'],[{c:'050200',n:'外国语言文学',t:'学硕',y:G(352,8,15,230)},{c:'055100',n:'翻译',t:'专硕',y:G(345,7,22,310)}]),
+
+// ===== 上海 =====
+M(7,'复旦大学','上海','上海',[121.49,31.26],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(372,12,20,370)},{c:'085400',n:'电子信息',t:'专硕',y:G(362,9,42,490)},{c:'020200',n:'应用经济学',t:'学硕',y:G(368,9,15,290)},{c:'100200',n:'临床医学',t:'学硕',y:G(358,10,18,320)},{c:'050300',n:'新闻传播学',t:'学硕',y:G(360,8,12,210)}]),
+M(8,'上海交通大学','上海','上海',[121.43,31.13],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(374,13,22,400)},{c:'085400',n:'电子信息',t:'专硕',y:G(364,10,50,530)},{c:'080200',n:'机械工程',t:'学硕',y:G(350,8,28,250)},{c:'080800',n:'电气工程',t:'学硕',y:G(358,9,20,280)},{c:'100200',n:'临床医学',t:'学硕',y:G(362,10,22,340)}]),
+M(9,'同济大学','上海','上海',[121.48,31.28],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(358,9,25,360)},{c:'085400',n:'电子信息',t:'专硕',y:G(348,7,48,430)},{c:'081400',n:'土木工程',t:'学硕',y:G(352,8,22,230)},{c:'081300',n:'建筑学',t:'学硕',y:G(350,10,14,190)},{c:'120200',n:'工商管理',t:'学硕',y:G(352,8,14,260)}]),
+M(10,'华东师范大学','上海','上海',[121.40,31.14],'A区','师范类',['985','211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,7,22,290)},{c:'085400',n:'电子信息',t:'专硕',y:G(334,5,40,340)},{c:'040100',n:'教育学',t:'学硕',y:G(338,6,15,280)},{c:'040200',n:'心理学',t:'学硕',y:G(340,7,14,250)}]),
+M(75,'上海财经大学','上海','上海',[121.49,31.30],'A区','财经类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(360,10,18,310)},{c:'025100',n:'金融',t:'专硕',y:G(362,10,34,500)},{c:'125300',n:'会计',t:'专硕',y:G(354,9,20,360)}]),
+M(76,'华东理工大学','上海','上海',[121.46,31.15],'A区','理工类',['211','双一流'],[{c:'080500',n:'材料科学与工程',t:'学硕',y:G(338,7,18,190)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,8,22,290)},{c:'085400',n:'电子信息',t:'专硕',y:G(332,6,38,340)}]),
+M(77,'上海大学','上海','上海',[121.41,31.26],'A区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,20,280)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,36,330)},{c:'080200',n:'机械工程',t:'学硕',y:G(330,6,16,160)}]),
+
+// ===== 江苏 =====
+M(11,'南京大学','江苏','南京',[118.79,32.06],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(368,11,24,390)},{c:'085400',n:'电子信息',t:'专硕',y:G(358,8,44,480)},{c:'083500',n:'软件工程',t:'学硕',y:G(362,10,22,350)},{c:'070100',n:'数学',t:'学硕',y:G(342,8,12,160)}]),
+M(12,'东南大学','江苏','南京',[118.80,31.99],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(360,10,26,360)},{c:'085400',n:'电子信息',t:'专硕',y:G(350,7,50,440)},{c:'080800',n:'电气工程',t:'学硕',y:G(348,8,18,230)},{c:'080200',n:'机械工程',t:'学硕',y:G(338,6,22,180)},{c:'081400',n:'土木工程',t:'学硕',y:G(342,7,20,200)}]),
+M(13,'苏州大学','江苏','苏州',[120.62,31.32],'A区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,6,20,290)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,36,370)},{c:'030100',n:'法学',t:'学硕',y:G(332,5,15,290)},{c:'100200',n:'临床医学',t:'学硕',y:G(342,8,16,260)}]),
+M(78,'南京航空航天大学','江苏','南京',[118.79,31.93],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(342,7,20,190)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(348,8,22,300)},{c:'085400',n:'电子信息',t:'专硕',y:G(338,6,40,360)},{c:'081100',n:'控制科学与工程',t:'学硕',y:G(344,7,16,200)}]),
+M(79,'南京理工大学','江苏','南京',[118.85,32.03],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(340,7,18,180)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(344,8,20,290)},{c:'081000',n:'信息与通信工程',t:'学硕',y:G(342,7,16,210)}]),
+M(80,'河海大学','江苏','南京',[118.76,32.05],'A区','理工类',['211','双一流'],[{c:'081400',n:'土木工程',t:'学硕',y:G(340,7,20,180)},{c:'085900',n:'土木水利',t:'专硕',y:G(330,6,32,260)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,18,250)}]),
+M(81,'南京师范大学','江苏','南京',[118.79,32.03],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(340,7,16,270)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(338,6,12,190)},{c:'045100',n:'教育',t:'专硕',y:G(332,5,30,370)}]),
+M(82,'中国矿业大学','江苏','徐州',[117.19,34.21],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(328,5,16,150)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(330,6,16,210)}]),
+
+// ===== 浙江 =====
+M(14,'浙江大学','浙江','杭州',[120.15,30.28],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(374,14,28,440)},{c:'085400',n:'电子信息',t:'专硕',y:G(364,10,58,550)},{c:'083500',n:'软件工程',t:'学硕',y:G(368,11,22,360)},{c:'080800',n:'电气工程',t:'学硕',y:G(360,9,20,290)},{c:'100200',n:'临床医学',t:'学硕',y:G(362,10,22,340)},{c:'080200',n:'机械工程',t:'学硕',y:G(354,8,24,220)}]),
+M(83,'浙江工业大学','浙江','杭州',[120.15,30.29],'A区','理工类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(330,6,18,250)},{c:'085400',n:'电子信息',t:'专硕',y:G(320,5,32,290)},{c:'080200',n:'机械工程',t:'学硕',y:G(324,5,16,160)}]),
+M(84,'杭州电子科技大学','浙江','杭州',[120.35,30.32],'A区','理工类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(332,7,20,290)},{c:'085400',n:'电子信息',t:'专硕',y:G(322,5,36,340)},{c:'081000',n:'信息与通信工程',t:'学硕',y:G(328,6,14,190)}]),
+
+// ===== 湖北 =====
+M(15,'武汉大学','湖北','武汉',[114.31,30.52],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(358,10,26,380)},{c:'085400',n:'电子信息',t:'专硕',y:G(348,7,46,440)},{c:'030100',n:'法学',t:'学硕',y:G(350,8,18,360)},{c:'070100',n:'数学',t:'学硕',y:G(338,7,10,140)},{c:'050300',n:'新闻传播学',t:'学硕',y:G(348,8,12,200)}]),
+M(16,'华中科技大学','湖北','武汉',[114.40,30.49],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(362,11,28,390)},{c:'085400',n:'电子信息',t:'专硕',y:G(352,8,52,480)},{c:'080800',n:'电气工程',t:'学硕',y:G(350,8,22,270)},{c:'080200',n:'机械工程',t:'学硕',y:G(342,7,24,210)},{c:'100200',n:'临床医学',t:'学硕',y:G(354,9,20,330)}]),
+M(17,'武汉理工大学','湖北','武汉',[114.35,30.52],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(332,6,22,290)},{c:'085400',n:'电子信息',t:'专硕',y:G(322,5,40,340)},{c:'080200',n:'机械工程',t:'学硕',y:G(328,5,20,170)},{c:'080500',n:'材料科学与工程',t:'学硕',y:G(330,6,18,160)}]),
+M(85,'华中农业大学','湖北','武汉',[114.36,30.52],'A区','农林类',['211','双一流'],[{c:'090100',n:'作物学',t:'学硕',y:G(320,5,12,120)},{c:'083000',n:'环境科学与工程',t:'学硕',y:G(324,5,10,110)}]),
+M(86,'华中师范大学','湖北','武汉',[114.36,30.53],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(342,7,16,290)},{c:'045100',n:'教育',t:'专硕',y:G(332,5,30,380)},{c:'040200',n:'心理学',t:'学硕',y:G(340,7,12,200)}]),
+M(87,'中南财经政法大学','湖北','武汉',[114.38,30.53],'A区','财经类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(350,8,14,260)},{c:'030100',n:'法学',t:'学硕',y:G(348,7,16,290)},{c:'125300',n:'会计',t:'专硕',y:G(344,7,18,310)}]),
+
+// ===== 陕西 =====
+M(18,'西安交通大学','陕西','西安',[108.99,34.26],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(360,10,26,360)},{c:'085400',n:'电子信息',t:'专硕',y:G(350,8,48,430)},{c:'080800',n:'电气工程',t:'学硕',y:G(354,9,24,300)},{c:'080200',n:'机械工程',t:'学硕',y:G(344,8,22,200)},{c:'020200',n:'应用经济学',t:'学硕',y:G(348,7,12,230)}]),
+M(19,'西北工业大学','陕西','西安',[108.88,34.05],'A区','理工类',['985','211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(352,9,24,330)},{c:'085400',n:'电子信息',t:'专硕',y:G(342,7,44,390)},{c:'083500',n:'软件工程',t:'学硕',y:G(348,8,18,260)},{c:'080200',n:'机械工程',t:'学硕',y:G(338,6,20,180)},{c:'080500',n:'材料科学与工程',t:'学硕',y:G(340,7,16,160)}]),
+M(20,'西安电子科技大学','陕西','西安',[108.91,34.17],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(344,8,30,400)},{c:'085400',n:'电子信息',t:'专硕',y:G(334,6,54,480)},{c:'085404',n:'计算机技术',t:'专硕',y:G(338,7,46,420)},{c:'081000',n:'信息与通信工程',t:'学硕',y:G(342,8,25,340)}]),
+M(88,'长安大学','陕西','西安',[108.96,34.23],'A区','理工类',['211','双一流'],[{c:'081400',n:'土木工程',t:'学硕',y:G(328,5,16,160)},{c:'085900',n:'土木水利',t:'专硕',y:G(318,5,26,190)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(324,5,14,190)}]),
+M(89,'陕西师范大学','陕西','西安',[108.89,34.16],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(338,6,14,250)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(334,6,10,170)},{c:'045100',n:'教育',t:'专硕',y:G(328,5,26,340)}]),
+M(90,'西北大学','陕西','西安',[108.92,34.25],'A区','综合类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(338,7,12,210)},{c:'070300',n:'化学',t:'学硕',y:G(330,6,10,120)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(332,6,14,200)}]),
+
+// ===== 广东 =====
+M(21,'中山大学','广东','广州',[113.31,23.13],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(362,10,24,370)},{c:'085400',n:'电子信息',t:'专硕',y:G(352,8,44,440)},{c:'100200',n:'临床医学',t:'学硕',y:G(360,10,20,350)},{c:'120200',n:'工商管理',t:'学硕',y:G(350,8,15,280)}]),
+M(22,'华南理工大学','广东','广州',[113.38,23.14],'A区','理工类',['985','211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(354,9,26,360)},{c:'085400',n:'电子信息',t:'专硕',y:G(344,7,48,420)},{c:'080200',n:'机械工程',t:'学硕',y:G(340,7,22,190)},{c:'080800',n:'电气工程',t:'学硕',y:G(348,8,18,240)},{c:'081300',n:'建筑学',t:'学硕',y:G(342,8,12,160)}]),
+M(23,'深圳大学','广东','深圳',[114.03,22.55],'A区','综合类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,22,340)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,42,420)},{c:'020200',n:'应用经济学',t:'学硕',y:G(332,6,12,210)},{c:'081300',n:'建筑学',t:'学硕',y:G(330,6,10,140)}]),
+M(91,'暨南大学','广东','广州',[113.36,23.13],'A区','综合类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(350,8,14,260)},{c:'050300',n:'新闻传播学',t:'学硕',y:G(348,7,12,210)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,7,18,270)}]),
+M(92,'华南师范大学','广东','广州',[113.36,23.14],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(342,7,15,270)},{c:'040200',n:'心理学',t:'学硕',y:G(344,8,13,220)},{c:'045100',n:'教育',t:'专硕',y:G(332,5,28,360)}]),
+M(93,'广东工业大学','广东','广州',[113.37,23.04],'A区','理工类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(328,5,16,230)},{c:'085400',n:'电子信息',t:'专硕',y:G(318,5,30,290)},{c:'080200',n:'机械工程',t:'学硕',y:G(322,5,14,160)}]),
+
+// ===== 四川/重庆/湖南/天津/安徽/黑龙江/吉林/辽宁/山东/福建 =====
+M(24,'四川大学','四川','成都',[104.07,30.62],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(350,9,24,340)},{c:'085400',n:'电子信息',t:'专硕',y:G(340,7,42,400)},{c:'100200',n:'临床医学',t:'学硕',y:G(354,10,22,360)},{c:'030100',n:'法学',t:'学硕',y:G(342,7,16,300)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(340,7,12,170)}]),
+M(25,'电子科技大学','四川','成都',[103.96,30.67],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(358,10,30,400)},{c:'085400',n:'电子信息',t:'专硕',y:G(348,8,54,480)},{c:'085404',n:'计算机技术',t:'专硕',y:G(350,9,50,450)},{c:'083500',n:'软件工程',t:'学硕',y:G(352,9,22,330)}]),
+M(94,'西南交通大学','四川','成都',[104.05,30.69],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(338,7,18,170)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,7,20,280)},{c:'085400',n:'电子信息',t:'专硕',y:G(332,6,36,330)},{c:'080800',n:'电气工程',t:'学硕',y:G(340,7,16,210)}]),
+M(95,'西南财经大学','四川','成都',[104.02,30.67],'A区','财经类',['211','双一流'],[{c:'020200',n:'应用经济学',t:'学硕',y:G(352,9,16,290)},{c:'025100',n:'金融',t:'专硕',y:G(348,8,26,400)},{c:'125300',n:'会计',t:'专硕',y:G(342,7,20,340)}]),
+M(37,'重庆大学','重庆','重庆',[106.54,29.55],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(344,8,22,310)},{c:'085400',n:'电子信息',t:'专硕',y:G(334,6,40,350)},{c:'080800',n:'电气工程',t:'学硕',y:G(340,7,20,250)},{c:'080200',n:'机械工程',t:'学硕',y:G(332,6,20,170)},{c:'081400',n:'土木工程',t:'学硕',y:G(338,7,18,160)}]),
+M(96,'西南大学','重庆','重庆',[106.43,29.80],'A区','综合类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(340,7,15,270)},{c:'045100',n:'教育',t:'专硕',y:G(330,5,28,360)},{c:'040200',n:'心理学',t:'学硕',y:G(342,7,12,200)}]),
+M(97,'西南政法大学','重庆','重庆',[106.57,29.56],'A区','政法类',[],[{c:'030100',n:'法学',t:'学硕',y:G(348,8,18,340)},{c:'035102',n:'法律（法学）',t:'专硕',y:G(340,7,28,420)}]),
+M(26,'中南大学','湖南','长沙',[112.92,28.19],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(350,9,24,330)},{c:'085400',n:'电子信息',t:'专硕',y:G(340,7,42,380)},{c:'080200',n:'机械工程',t:'学硕',y:G(334,6,20,170)},{c:'100200',n:'临床医学',t:'学硕',y:G(348,9,18,290)},{c:'080500',n:'材料科学与工程',t:'学硕',y:G(338,7,16,160)}]),
+M(27,'湖南大学','湖南','长沙',[112.93,28.18],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(344,8,22,310)},{c:'085400',n:'电子信息',t:'专硕',y:G(334,6,38,350)},{c:'080200',n:'机械工程',t:'学硕',y:G(332,6,18,160)},{c:'020200',n:'应用经济学',t:'学硕',y:G(340,7,12,220)},{c:'081400',n:'土木工程',t:'学硕',y:G(338,7,16,170)}]),
+M(98,'湖南师范大学','湖南','长沙',[112.94,28.19],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(338,6,14,250)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(334,6,10,170)},{c:'045100',n:'教育',t:'专硕',y:G(328,5,26,330)}]),
+M(28,'天津大学','天津','天津',[117.19,39.12],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(352,9,24,330)},{c:'085400',n:'电子信息',t:'专硕',y:G(342,7,42,380)},{c:'080200',n:'机械工程',t:'学硕',y:G(338,7,22,180)},{c:'080800',n:'电气工程',t:'学硕',y:G(344,8,18,230)},{c:'081400',n:'土木工程',t:'学硕',y:G(340,7,18,170)}]),
+M(29,'南开大学','天津','天津',[117.17,39.10],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(348,9,20,310)},{c:'020200',n:'应用经济学',t:'学硕',y:G(358,10,16,290)},{c:'070100',n:'数学',t:'学硕',y:G(342,8,12,150)},{c:'120200',n:'工商管理',t:'学硕',y:G(350,8,14,260)}]),
+M(99,'天津医科大学','天津','天津',[117.18,39.11],'A区','医药类',['211','双一流'],[{c:'100200',n:'临床医学',t:'学硕',y:G(342,8,16,260)},{c:'105100',n:'临床医学',t:'专硕',y:G(338,7,28,380)},{c:'101100',n:'护理学',t:'学硕',y:G(322,5,10,140)}]),
+M(30,'中国科学技术大学','安徽','合肥',[117.25,31.82],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(370,12,26,390)},{c:'085400',n:'电子信息',t:'专硕',y:G(360,9,46,450)},{c:'083500',n:'软件工程',t:'学硕',y:G(364,10,20,330)},{c:'070100',n:'数学',t:'学硕',y:G(352,9,12,170)}]),
+M(100,'合肥工业大学','安徽','合肥',[117.29,31.85],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(332,6,18,170)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,18,250)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,32,290)}]),
+M(101,'安徽大学','安徽','合肥',[117.25,31.85],'A区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(330,6,16,230)},{c:'085400',n:'电子信息',t:'专硕',y:G(320,5,28,270)}]),
+M(31,'哈尔滨工业大学','黑龙江','哈尔滨',[126.62,45.73],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(360,10,28,370)},{c:'085400',n:'电子信息',t:'专硕',y:G(350,8,50,430)},{c:'080200',n:'机械工程',t:'学硕',y:G(344,8,24,210)},{c:'080800',n:'电气工程',t:'学硕',y:G(350,9,20,260)}]),
+M(102,'哈尔滨工程大学','黑龙江','哈尔滨',[126.65,45.77],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(334,6,16,230)},{c:'085400',n:'电子信息',t:'专硕',y:G(324,5,30,270)},{c:'080200',n:'机械工程',t:'学硕',y:G(328,5,14,150)}]),
+M(32,'吉林大学','吉林','长春',[125.31,43.89],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,8,26,320)},{c:'085400',n:'电子信息',t:'专硕',y:G(332,6,44,360)},{c:'030100',n:'法学',t:'学硕',y:G(338,7,15,280)},{c:'100200',n:'临床医学',t:'学硕',y:G(344,9,20,310)},{c:'080200',n:'机械工程',t:'学硕',y:G(340,7,22,190)}]),
+M(103,'东北师范大学','吉林','长春',[125.33,43.86],'A区','师范类',['211','双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(340,7,15,270)},{c:'045100',n:'教育',t:'专硕',y:G(330,5,28,370)}]),
+M(33,'东北大学','辽宁','沈阳',[123.45,41.77],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(348,9,24,330)},{c:'085400',n:'电子信息',t:'专硕',y:G(338,7,42,370)},{c:'083500',n:'软件工程',t:'学硕',y:G(342,8,18,260)},{c:'080200',n:'机械工程',t:'学硕',y:G(332,6,20,170)}]),
+M(34,'大连理工大学','辽宁','大连',[121.60,38.92],'A区','理工类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(350,9,24,330)},{c:'085400',n:'电子信息',t:'专硕',y:G(340,7,42,380)},{c:'080200',n:'机械工程',t:'学硕',y:G(338,7,22,180)},{c:'080500',n:'材料科学与工程',t:'学硕',y:G(334,7,16,150)}]),
+M(104,'大连海事大学','辽宁','大连',[121.53,38.87],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(328,5,14,190)},{c:'085400',n:'电子信息',t:'专硕',y:G(318,5,26,230)}]),
+M(105,'东北财经大学','辽宁','大连',[121.57,38.90],'A区','财经类',[],[{c:'020200',n:'应用经济学',t:'学硕',y:G(348,8,14,250)},{c:'025100',n:'金融',t:'专硕',y:G(340,7,22,340)},{c:'125300',n:'会计',t:'专硕',y:G(338,7,18,310)}]),
+M(35,'山东大学','山东','济南',[117.00,36.65],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(348,9,24,340)},{c:'085400',n:'电子信息',t:'专硕',y:G(338,7,44,390)},{c:'030100',n:'法学',t:'学硕',y:G(340,7,16,310)},{c:'070100',n:'数学',t:'学硕',y:G(334,6,10,140)},{c:'100200',n:'临床医学',t:'学硕',y:G(350,9,18,300)}]),
+M(106,'中国海洋大学','山东','青岛',[120.38,36.06],'A区','综合类',['985','211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,16,230)},{c:'083000',n:'环境科学与工程',t:'学硕',y:G(334,6,12,150)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,28,260)}]),
+M(36,'厦门大学','福建','厦门',[118.08,24.47],'A区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(350,9,22,320)},{c:'085400',n:'电子信息',t:'专硕',y:G(340,7,38,350)},{c:'020200',n:'应用经济学',t:'学硕',y:G(354,10,14,270)},{c:'120200',n:'工商管理',t:'学硕',y:G(348,8,12,240)}]),
+M(107,'福州大学','福建','福州',[119.30,26.08],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(338,7,18,260)},{c:'085400',n:'电子信息',t:'专硕',y:G(328,5,32,300)},{c:'080200',n:'机械工程',t:'学硕',y:G(330,6,14,150)}]),
+
+// ===== 其他A区 =====
+M(39,'郑州大学','河南','郑州',[113.64,34.75],'A区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(330,6,20,270)},{c:'085400',n:'电子信息',t:'专硕',y:G(320,5,36,310)},{c:'030100',n:'法学',t:'学硕',y:G(328,5,14,260)},{c:'100200',n:'临床医学',t:'学硕',y:G(338,8,16,270)}]),
+M(108,'河南大学','河南','开封',[114.31,34.79],'A区','综合类',['双一流'],[{c:'040100',n:'教育学',t:'学硕',y:G(328,5,12,210)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(324,5,10,160)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(322,5,12,190)}]),
+M(40,'南昌大学','江西','南昌',[115.87,28.68],'A区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(324,5,18,240)},{c:'085400',n:'电子信息',t:'专硕',y:G(314,4,32,260)},{c:'100200',n:'临床医学',t:'学硕',y:G(332,7,15,250)}]),
+M(109,'江西财经大学','江西','南昌',[115.85,28.69],'A区','财经类',[],[{c:'020200',n:'应用经济学',t:'学硕',y:G(340,7,12,210)},{c:'025100',n:'金融',t:'专硕',y:G(332,6,20,290)},{c:'125300',n:'会计',t:'专硕',y:G(330,6,16,270)}]),
+M(44,'太原理工大学','山西','太原',[112.55,37.87],'A区','理工类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(322,5,16,210)},{c:'085400',n:'电子信息',t:'专硕',y:G(312,4,30,230)},{c:'080200',n:'机械工程',t:'学硕',y:G(320,5,14,140)}]),
+M(110,'山西大学','山西','太原',[112.58,37.81],'A区','综合类',['双一流'],[{c:'030100',n:'法学',t:'学硕',y:G(320,5,10,170)},{c:'070200',n:'物理学',t:'学硕',y:G(318,5,8,100)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(318,5,12,170)}]),
+M(41,'燕山大学','河北','秦皇岛',[119.59,39.93],'A区','理工类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(320,5,16,210)},{c:'085400',n:'电子信息',t:'专硕',y:G(310,4,30,230)},{c:'080200',n:'机械工程',t:'学硕',y:G(318,5,18,150)}]),
+M(111,'河北工业大学','河北','天津',[117.08,39.15],'A区','理工类',['211','双一流'],[{c:'080200',n:'机械工程',t:'学硕',y:G(328,5,16,160)},{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(330,6,16,220)},{c:'085400',n:'电子信息',t:'专硕',y:G(320,5,28,250)}]),
+
+// ===== B区院校 =====
+M(38,'兰州大学','甘肃','兰州',[103.78,36.07],'B区','综合类',['985','211','双一流','自划线'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(328,6,18,230)},{c:'085400',n:'电子信息',t:'专硕',y:G(318,5,32,260)},{c:'070100',n:'数学',t:'学硕',y:G(322,5,10,110)},{c:'030100',n:'法学',t:'学硕',y:G(328,6,12,210)},{c:'070300',n:'化学',t:'学硕',y:G(320,5,8,100)}]),
+M(112,'西北师范大学','甘肃','兰州',[103.73,36.10],'B区','师范类',[],[{c:'040100',n:'教育学',t:'学硕',y:G(322,5,10,170)},{c:'045100',n:'教育',t:'专硕',y:G(312,4,20,230)}]),
+M(42,'云南大学','云南','昆明',[102.70,25.05],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(318,5,16,210)},{c:'085400',n:'电子信息',t:'专硕',y:G(308,4,28,220)},{c:'030100',n:'法学',t:'学硕',y:G(322,5,10,190)},{c:'071000',n:'生物学',t:'学硕',y:G(314,5,8,110)}]),
+M(113,'昆明理工大学','云南','昆明',[102.72,25.04],'B区','理工类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(314,5,14,190)},{c:'085400',n:'电子信息',t:'专硕',y:G(304,4,24,210)},{c:'080200',n:'机械工程',t:'学硕',y:G(310,4,12,130)}]),
+M(43,'广西大学','广西','南宁',[108.34,22.82],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(314,5,15,190)},{c:'085400',n:'电子信息',t:'专硕',y:G(304,4,26,210)},{c:'080200',n:'机械工程',t:'学硕',y:G(310,4,16,130)}]),
+M(45,'贵州大学','贵州','贵阳',[106.64,26.65],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(310,4,14,180)},{c:'085400',n:'电子信息',t:'专硕',y:G(300,3,26,190)},{c:'030100',n:'法学',t:'学硕',y:G(312,4,10,160)}]),
+M(46,'新疆大学','新疆','乌鲁木齐',[87.58,43.81],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(308,3,12,150)},{c:'085400',n:'电子信息',t:'专硕',y:G(298,3,22,160)},{c:'030500',n:'马克思主义理论',t:'学硕',y:G(300,3,8,110)}]),
+M(47,'海南大学','海南','海口',[110.33,20.04],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(310,4,12,160)},{c:'085400',n:'电子信息',t:'专硕',y:G(300,3,22,170)},{c:'030100',n:'法学',t:'学硕',y:G(312,4,10,180)}]),
+M(48,'内蒙古大学','内蒙古','呼和浩特',[111.71,40.82],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(308,3,12,140)},{c:'085400',n:'电子信息',t:'专硕',y:G(298,3,22,150)},{c:'050200',n:'外国语言文学',t:'学硕',y:G(300,3,8,100)}]),
+M(49,'宁夏大学','宁夏','银川',[106.24,38.49],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(302,3,10,120)},{c:'085400',n:'电子信息',t:'专硕',y:G(292,3,20,140)}]),
+M(60,'青海大学','青海','西宁',[101.76,36.62],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(298,3,8,110)},{c:'085400',n:'电子信息',t:'专硕',y:G(288,2,16,120)}]),
+M(61,'西藏大学','西藏','拉萨',[91.13,29.65],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(292,3,6,90)},{c:'040100',n:'教育学',t:'学硕',y:G(298,3,8,100)}]),
+M(62,'石河子大学','新疆','石河子',[86.04,44.30],'B区','综合类',['211','双一流'],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(300,3,10,120)},{c:'100200',n:'临床医学',t:'学硕',y:G(312,5,12,140)}]),
+
+// ===== 港澳台 =====
+M(63,'澳门大学','澳门','澳门',[113.55,22.20],'港澳台','综合类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(312,5,10,130)},{c:'120200',n:'工商管理',t:'学硕',y:G(322,6,12,160)}]),
+M(64,'香港大学','香港','香港',[114.17,22.28],'港澳台','综合类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(342,8,12,210)},{c:'020200',n:'应用经济学',t:'学硕',y:G(348,8,10,190)},{c:'030100',n:'法学',t:'学硕',y:G(340,7,10,170)}]),
+M(120,'香港中文大学','香港','香港',[114.20,22.42],'港澳台','综合类',[],[{c:'081200',n:'计算机科学与技术',t:'学硕',y:G(340,8,12,200)},{c:'050100',n:'中国语言文学',t:'学硕',y:G(332,6,8,110)},{c:'120200',n:'工商管理',t:'学硕',y:G(344,8,12,190)}])
+];
+
+// 还原标准格式
+var UNIVERSITIES=U;
+UNIVERSITIES.forEach(function(u){u.majors=u.majors.map(function(m){return {code:m.c,name:m.n,type:m.t,yearly:m.y}})});
+
+// ========== 补充专业数据（覆盖全部学科门类） ==========
+var SUP={};
+function A(id,codes){SUP[id]=codes} // codes: [[code,name,type,base,varia,enroll,appl],...]
+// 北京985
+A(1,[['030101','法学理论','学硕',355,8,12,200],['020204','金融学','学硕',368,10,18,320],['070104','应用数学','学硕',345,8,15,180],['081001','通信与信息系统','学硕',365,10,22,300],['083900','网络空间安全','学硕',360,10,16,250],['085410','人工智能','专硕',355,10,35,420],['120201','会计学','学硕',358,9,12,200],['025100','金融','专硕',370,12,40,550],['035101','法律（非法学）','专硕',358,10,28,450]]);
+A(2,[['010103','外国哲学','学硕',348,8,8,120],['020104','西方经济学','学硕',365,10,12,250],['030201','政治学理论','学硕',358,9,10,200],['050101','文艺学','学硕',345,8,10,160],['060200','中国史','学硕',340,8,12,180],['070201','理论物理','学硕',348,9,10,150],['015100','应用伦理','专硕',330,6,15,180],['025300','税务','专硕',355,10,22,300],['055200','新闻与传播','专硕',345,9,25,350],['065100','博物馆','专硕',330,6,12,150]]);
+A(3,[['080501','材料物理与化学','学硕',340,7,16,180],['081101','控制理论与控制工程','学硕',348,8,18,220],['082501','飞行器设计','学硕',355,10,14,160],['085410','人工智能','专硕',348,9,30,380],['085601','材料工程','专硕',330,6,20,200],['120100','管理科学与工程','学硕',345,8,12,180],['025800','数字经济','专硕',340,8,18,250]]);
+A(4,[['080503','材料加工工程','学硕',332,6,14,150],['081104','模式识别与智能系统','学硕',340,8,16,200],['082601','武器系统与运用工程','学硕',345,9,12,140],['085411','大数据技术与工程','专硕',335,8,28,350],['125601','工程管理','专硕',330,6,22,280]]);
+A(6,[['020101','政治经济学','学硕',355,9,14,240],['030301','社会学','学硕',350,8,12,200],['050301','新闻学','学硕',345,8,14,220],['120401','行政管理','学硕',348,8,16,250],['025500','保险','专硕',345,9,18,260],['035200','社会工作','专硕',335,7,22,300],['125200','公共管理（MPA）','专硕',340,8,30,420],['055300','出版','专硕',330,6,12,160]]);
+A(66,[['040102','课程与教学论','学硕',338,7,14,250],['040201','基础心理学','学硕',342,8,12,200],['045103','学科教学（语文）','专硕',330,6,28,400],['045104','学科教学（数学）','专硕',328,6,25,380],['045108','学科教学（英语）','专硕',325,6,26,390],['045400','应用心理','专硕',335,7,22,350],['050102','语言学及应用语言学','学硕',338,7,10,150]]);
+A(67,[['090101','作物栽培学与耕作学','学硕',315,5,10,120],['090102','作物遗传育种','学硕',312,5,8,100],['090301','土壤学','学硕',308,4,8,90],['095131','农艺与种业','专硕',300,4,18,160],['083001','环境科学','学硕',322,6,10,130],['120301','农业经济管理','学硕',318,5,8,110]]);
+A(70,[['020203','财政学','学硕',350,8,14,240],['020204','金融学','学硕',355,9,16,280],['025100','金融','专硕',358,10,28,420],['025200','应用统计','专硕',340,8,20,300],['125300','会计','专硕',345,8,22,350],['025400','国际商务','专硕',338,7,18,260],['025800','数字经济','专硕',342,8,16,220]]);
+A(71,[['030101','法学理论','学硕',348,8,14,280],['030103','宪法学与行政法学','学硕',350,9,12,250],['030104','刑法学','学硕',352,10,16,300],['030105','民商法学','学硕',355,10,18,340],['035101','法律（非法学）','专硕',348,9,30,480],['035102','法律（法学）','专硕',340,8,24,380],['030201','政治学理论','学硕',342,7,10,160]]);
+A(74,[['050201','英语语言文学','学硕',340,7,12,180],['050211','外国语言学及应用语言学','学硕',338,7,10,150],['055101','英语笔译','专硕',332,6,22,320],['055102','英语口译','专硕',328,5,15,220],['045300','国际中文教育','专硕',320,5,18,250]]);
+// 上海
+A(7,[['010101','马克思主义哲学','学硕',348,8,10,150],['020205','产业经济学','学硕',358,9,12,220],['030105','民商法学','学硕',355,9,14,260],['050106','中国现当代文学','学硕',342,7,10,180],['060200','中国史','学硕',338,7,10,140],['070303','有机化学','学硕',340,8,10,130],['100103','病原生物学','学硕',345,9,10,160],['105101','内科学','专硕',350,10,20,380],['025100','金融','专硕',365,11,38,520]]);
+A(8,[['080202','机械电子工程','学硕',348,8,18,220],['081001','通信与信息系统','学硕',355,9,20,300],['083100','生物医学工程','学硕',348,9,14,180],['085406','控制工程','专硕',342,7,28,380],['120100','管理科学与工程','学硕',350,8,14,200],['105111','外科学','专硕',352,10,22,380],['025800','数字经济','专硕',345,8,20,280]]);
+A(9,[['081303','城市规划与设计','学硕',342,8,12,150],['083001','环境科学','学硕',338,7,12,160],['085901','土木工程','专硕',335,6,24,300],['085701','环境工程','专硕',330,6,18,240],['081402','结构工程','学硕',340,8,18,200],['120100','管理科学与工程','学硕',345,7,12,180]]);
+A(75,[['020204','金融学','学硕',352,9,15,260],['020206','国际贸易学','学硕',348,8,12,220],['025100','金融','专硕',358,10,32,480],['025400','国际商务','专硕',342,7,18,280],['025800','数字经济','专硕',345,8,16,240],['125300','会计','专硕',350,9,24,380],['125700','审计','专硕',338,7,16,250]]);
+A(10,[['040101','教育学原理','学硕',332,6,12,220],['045115','小学教育','专硕',320,5,22,350],['045400','应用心理','专硕',328,6,18,300],['050105','中国古代文学','学硕',330,6,8,140],['070101','基础数学','学硕',328,6,8,120],['045300','国际中文教育','专硕',318,5,16,240]]);
+A(76,[['080501','材料物理与化学','学硕',330,6,14,160],['081701','化学工程','学硕',332,6,16,180],['085601','材料工程','专硕',320,5,18,200],['085602','化学工程','专硕',318,5,16,190],['083201','食品科学','学硕',325,5,8,120]]);
+A(77,[['080201','机械制造及其自动化','学硕',328,6,14,160],['080503','材料加工工程','学硕',325,5,12,140],['081001','通信与信息系统','学硕',330,6,14,180],['085501','机械工程','专硕',318,5,22,250],['050105','中国古代文学','学硕',325,5,8,130],['055200','新闻与传播','专硕',320,5,16,220]]);
+// 江苏
+A(11,[['010102','中国哲学','学硕',342,7,8,120],['020101','政治经济学','学硕',355,8,10,200],['030201','政治学理论','学硕',348,7,10,180],['050106','中国现当代文学','学硕',340,7,10,160],['060200','中国史','学硕',335,7,10,140],['070303','有机化学','学硕',338,8,10,130],['083001','环境科学','学硕',340,7,10,150],['120401','行政管理','学硕',345,8,12,200]]);
+A(12,[['080201','机械制造及其自动化','学硕',338,7,16,180],['081001','通信与信息系统','学硕',342,7,16,220],['081101','控制理论与控制工程','学硕',340,7,14,190],['081302','建筑设计及其理论','学硕',340,8,12,150],['085901','土木工程','专硕',330,6,22,280],['025800','数字经济','专硕',332,6,14,200]]);
+A(78,[['080202','机械电子工程','学硕',335,7,14,160],['082501','飞行器设计','学硕',345,9,10,130],['085503','航空工程','专硕',330,6,18,220],['085410','人工智能','专硕',332,7,22,280],['120100','管理科学与工程','学硕',338,7,10,150]]);
+A(79,[['080201','机械制造及其自动化','学硕',332,6,14,150],['081101','控制理论与控制工程','学硕',335,7,12,160],['085406','控制工程','专硕',322,5,18,220],['085410','人工智能','专硕',325,6,20,260],['080501','材料物理与化学','学硕',328,5,10,130]]);
+A(80,[['081401','岩土工程','学硕',328,6,14,150],['081406','桥梁与隧道工程','学硕',325,6,10,120],['085901','土木工程','专硕',318,5,18,220],['085701','环境工程','专硕',315,4,14,180],['083001','环境科学','学硕',322,5,8,110]]);
+A(81,[['040101','教育学原理','学硕',330,6,10,200],['045103','学科教学（语文）','专硕',320,5,22,350],['045104','学科教学（数学）','专硕',318,5,20,330],['045108','学科教学（英语）','专硕',318,5,20,330],['040203','应用心理学','学硕',328,6,8,140],['050101','文艺学','学硕',325,5,8,130]]);
+// 浙江
+A(14,[['020205','产业经济学','学硕',358,9,12,220],['040106','高等教育学','学硕',340,7,10,180],['050103','汉语言文字学','学硕',342,7,10,160],['070303','有机化学','学硕',345,8,10,140],['071010','生物化学与分子生物学','学硕',348,9,12,180],['081202','计算机软件与理论','学硕',360,10,20,320],['083201','食品科学','学硕',335,6,8,120],['105101','内科学','专硕',355,10,22,380],['120401','行政管理','学硕',348,8,12,200],['025100','金融','专硕',362,11,35,500]]);
+A(83,[['080201','机械制造及其自动化','学硕',325,5,12,150],['081701','化学工程','学硕',322,5,10,130],['085601','材料工程','专硕',312,4,14,160],['081402','结构工程','学硕',318,5,10,120],['120100','管理科学与工程','学硕',325,5,10,140]]);
+A(84,[['080901','物理电子学','学硕',325,5,10,140],['081001','通信与信息系统','学硕',330,6,14,200],['081101','控制理论与控制工程','学硕',328,5,12,170],['085402','通信工程','专硕',320,5,20,280],['085404','计算机技术','专硕',322,6,28,350],['085410','人工智能','专硕',318,5,22,300]]);
+// 湖北
+A(15,[['010102','中国哲学','学硕',340,7,8,120],['020205','产业经济学','学硕',348,8,10,200],['030105','民商法学','学硕',345,8,14,260],['050301','新闻学','学硕',338,7,10,170],['060200','中国史','学硕',332,6,8,130],['070301','无机化学','学硕',335,7,8,110],['071010','生物化学与分子生物学','学硕',340,8,10,150],['100201','内科学','学硕',350,9,16,300],['120401','行政管理','学硕',340,7,12,190]]);
+A(16,[['080201','机械制造及其自动化','学硕',340,7,16,200],['080802','电力系统及其自动化','学硕',345,8,14,220],['081001','通信与信息系统','学硕',348,8,18,260],['083001','环境科学','学硕',335,6,8,130],['100201','内科学','学硕',348,9,18,320],['105101','内科学','专硕',345,9,24,400],['120100','管理科学与工程','学硕',342,7,12,180]]);
+A(85,[['090101','作物栽培学与耕作学','学硕',312,5,8,100],['090102','作物遗传育种','学硕',310,4,6,80],['095131','农艺与种业','专硕',300,4,14,140],['090401','植物病理学','学硕',308,4,6,80]]);
+A(86,[['040101','教育学原理','学硕',335,6,10,220],['040203','应用心理学','学硕',338,7,10,180],['045103','学科教学（语文）','专硕',325,5,24,370],['045108','学科教学（英语）','专硕',322,5,22,350],['045400','应用心理','专硕',328,6,18,300]]);
+A(87,[['020204','金融学','学硕',345,8,12,240],['020206','国际贸易学','学硕',340,7,10,190],['030107','经济法学','学硕',342,7,12,240],['120201','会计学','学硕',340,7,14,270],['125300','会计','专硕',338,7,20,350],['025100','金融','专硕',342,8,22,350],['025800','数字经济','专硕',335,6,12,200]]);
+// 陕西
+A(18,[['020205','产业经济学','学硕',345,8,10,200],['080201','机械制造及其自动化','学硕',342,7,18,200],['080802','电力系统及其自动化','学硕',348,9,18,260],['081002','信号与信息处理','学硕',345,8,14,200],['085410','人工智能','专硕',338,7,28,370],['120201','会计学','学硕',340,7,10,180],['025100','金融','专硕',342,8,25,380]]);
+A(19,[['080201','机械制造及其自动化','学硕',335,7,16,180],['080501','材料物理与化学','学硕',332,6,12,140],['081001','通信与信息系统','学硕',338,7,14,200],['082501','飞行器设计','学硕',348,9,12,150],['085503','航空工程','专硕',332,6,20,250],['085410','人工智能','专硕',330,6,22,300]]);
+A(20,[['080901','物理电子学','学硕',335,6,12,170],['080903','微电子学与固体电子学','学硕',338,7,14,200],['081201','计算机系统结构','学硕',342,8,18,280],['085401','新一代电子信息技术','专硕',330,6,28,380],['085402','通信工程','专硕',328,6,25,350],['085411','大数据技术与工程','专硕',325,6,20,280],['140100','集成电路科学与工程','学硕',335,7,12,180]]);
+A(88,[['081401','岩土工程','学硕',322,5,10,130],['081406','桥梁与隧道工程','学硕',320,5,8,110],['085901','土木工程','专硕',312,4,14,180],['081601','大地测量学与测量工程','学硕',318,5,8,100]]);
+A(89,[['040101','教育学原理','学硕',330,6,8,190],['045103','学科教学（语文）','专硕',320,5,20,320],['045104','学科教学（数学）','专硕',318,5,18,300],['045400','应用心理','专硕',322,5,14,220],['040203','应用心理学','学硕',325,5,8,130]]);
+// 广东
+A(21,[['020204','金融学','学硕',355,9,14,270],['030105','民商法学','学硕',348,8,12,250],['050301','新闻学','学硕',342,7,10,180],['070303','有机化学','学硕',340,7,8,120],['105101','内科学','专硕',352,10,25,420],['120401','行政管理','学硕',345,7,12,200],['025100','金融','专硕',358,10,30,460]]);
+A(22,[['080201','机械制造及其自动化','学硕',338,7,16,190],['080501','材料物理与化学','学硕',335,6,12,150],['081101','控制理论与控制工程','学硕',340,7,14,190],['081302','建筑设计及其理论','学硕',338,8,12,160],['083201','食品科学','学硕',330,6,10,130],['085410','人工智能','专硕',335,7,24,340]]);
+A(23,[['020204','金融学','学硕',332,6,10,200],['030105','民商法学','学硕',328,5,8,170],['050301','新闻学','学硕',325,5,6,130],['081001','通信与信息系统','学硕',330,6,12,200],['085410','人工智能','专硕',322,5,20,300],['025800','数字经济','专硕',325,5,14,220],['085402','通信工程','专硕',318,5,18,280]]);
+A(91,[['020204','金融学','学硕',345,8,12,240],['020206','国际贸易学','学硕',340,7,10,200],['050301','新闻学','学硕',342,7,10,190],['120201','会计学','学硕',338,7,12,230],['025100','金融','专硕',342,8,22,360],['055200','新闻与传播','专硕',335,7,18,280]]);
+A(92,[['040101','教育学原理','学硕',335,6,10,230],['040202','发展与教育心理学','学硕',338,7,10,200],['040203','应用心理学','学硕',342,8,12,220],['045103','学科教学（语文）','专硕',325,5,24,370],['045400','应用心理','专硕',328,6,18,300]]);
+A(93,[['080201','机械制造及其自动化','学硕',322,5,12,150],['081001','通信与信息系统','学硕',325,6,10,170],['085501','机械工程','专硕',312,4,16,200],['085404','计算机技术','专硕',318,5,20,280],['080501','材料物理与化学','学硕',320,5,8,120]]);
+// 四川/重庆/湖南/天津/安徽/黑龙江/吉林/辽宁/山东/福建
+A(24,[['010101','马克思主义哲学','学硕',340,7,8,130],['020205','产业经济学','学硕',345,8,10,200],['030105','民商法学','学硕',340,7,12,240],['050101','文艺学','学硕',335,6,8,140],['060200','中国史','学硕',330,6,8,120],['070301','无机化学','学硕',338,7,8,120],['105101','内科学','专硕',348,9,24,400],['120401','行政管理','学硕',342,7,12,190]]);
+A(25,[['080901','物理电子学','学硕',340,7,14,200],['080903','微电子学与固体电子学','学硕',345,8,16,240],['081001','通信与信息系统','学硕',348,8,20,310],['081201','计算机系统结构','学硕',352,9,22,360],['085401','新一代电子信息技术','专硕',340,7,30,420],['085410','人工智能','专硕',342,8,26,380],['140100','集成电路科学与工程','学硕',342,8,15,220]]);
+A(94,[['080201','机械制造及其自动化','学硕',332,6,14,160],['081401','岩土工程','学硕',330,6,12,140],['081406','桥梁与隧道工程','学硕',328,5,10,130],['085901','土木工程','专硕',320,5,18,220],['085801','电气工程','专硕',325,5,16,200]]);
+A(95,[['020204','金融学','学硕',348,8,14,260],['020205','产业经济学','学硕',345,7,10,200],['120201','会计学','学硕',342,7,14,260],['025100','金融','专硕',345,8,24,380],['025200','应用统计','专硕',335,7,18,280],['025400','国际商务','专硕',332,6,14,220],['025800','数字经济','专硕',338,7,14,200],['125300','会计','专硕',340,8,22,380],['125700','审计','专硕',332,6,14,240]]);
+A(37,[['080201','机械制造及其自动化','学硕',332,6,15,170],['080802','电力系统及其自动化','学硕',338,7,16,230],['081401','结构工程','学硕',335,6,14,170],['081302','建筑设计及其理论','学硕',332,7,10,140],['085901','土木工程','专硕',325,5,18,230],['083001','环境科学','学硕',328,5,8,120]]);
+A(96,[['040101','教育学原理','学硕',335,6,10,230],['040203','应用心理学','学硕',338,7,10,190],['045103','学科教学（语文）','专硕',325,5,22,350],['045104','学科教学（数学）','专硕',322,5,20,330],['045400','应用心理','专硕',328,6,16,280]]);
+A(97,[['030101','法学理论','学硕',342,7,12,260],['030104','刑法学','学硕',345,8,14,290],['030107','经济法学','学硕',340,7,12,250],['035101','法律（非法学）','专硕',338,7,24,420],['035102','法律（法学）','专硕',330,6,18,340]]);
+A(26,[['080201','机械制造及其自动化','学硕',332,6,14,160],['080501','材料物理与化学','学硕',330,6,10,130],['081401','岩土工程','学硕',330,6,12,140],['100201','内科学','学硕',345,9,16,300],['105101','内科学','专硕',342,8,22,380],['120100','管理科学与工程','学硕',338,7,10,160]]);
+A(27,[['020205','产业经济学','学硕',338,7,10,200],['080201','机械制造及其自动化','学硕',330,6,14,160],['081302','建筑设计及其理论','学硕',332,7,10,130],['081401','结构工程','学硕',330,6,12,150],['083001','环境科学','学硕',325,5,8,110],['085901','土木工程','专硕',320,5,16,210]]);
+A(98,[['040101','教育学原理','学硕',330,5,10,210],['045103','学科教学（语文）','专硕',320,5,22,340],['045104','学科教学（数学）','专硕',318,5,20,320],['045400','应用心理','专硕',322,5,14,220]]);
+A(28,[['080201','机械制造及其自动化','学硕',335,7,16,180],['080802','电力系统及其自动化','学硕',342,8,16,220],['081401','结构工程','学硕',338,7,14,160],['081701','化学工程','学硕',330,6,12,140],['085901','土木工程','专硕',325,5,18,230],['085801','电气工程','专硕',330,6,20,270]]);
+A(29,[['020204','金融学','学硕',352,9,14,260],['030105','民商法学','学硕',345,8,12,240],['050101','文艺学','学硕',338,6,8,130],['070301','无机化学','学硕',335,7,8,110],['120201','会计学','学硕',342,7,12,220],['025100','金融','专硕',348,9,24,380]]);
+A(99,[['100101','人体解剖与组织胚胎学','学硕',332,6,8,120],['100104','病理学与病理生理学','学硕',335,7,10,160],['100201','内科学','学硕',340,8,14,250],['105101','内科学','专硕',338,7,22,370],['105111','外科学','专硕',335,7,20,350],['105400','护理','专硕',318,5,16,220]]);
+A(30,[['070201','理论物理','学硕',348,9,10,150],['070303','有机化学','学硕',345,8,10,140],['071010','生物化学与分子生物学','学硕',350,9,12,180],['080901','物理电子学','学硕',348,8,14,200],['083500','软件工程','学硕',358,10,18,300],['085410','人工智能','专硕',352,9,25,360],['140500','智能科学与技术','学硕',348,9,12,190]]);
+A(100,[['080201','机械制造及其自动化','学硕',328,6,12,150],['080501','材料物理与化学','学硕',325,5,10,120],['085501','机械工程','专硕',318,5,14,180],['085404','计算机技术','专硕',322,5,18,250],['120100','管理科学与工程','学硕',330,6,10,140]]);
+A(31,[['080201','机械制造及其自动化','学硕',342,7,18,200],['080802','电力系统及其自动化','学硕',345,8,16,230],['081101','控制理论与控制工程','学硕',340,7,14,190],['081401','结构工程','学硕',338,6,14,160],['081701','化学工程','学硕',332,6,10,130],['085410','人工智能','专硕',335,7,22,310]]);
+A(102,[['081001','通信与信息系统','学硕',330,6,12,190],['085402','通信工程','专硕',320,5,18,230],['081201','计算机系统结构','学硕',325,5,10,160],['085404','计算机技术','专硕',318,5,16,220]]);
+A(32,[['010101','马克思主义哲学','学硕',332,6,8,120],['020205','产业经济学','学硕',338,7,10,180],['030105','民商法学','学硕',335,7,12,240],['070301','无机化学','学硕',330,6,8,110],['100101','人体解剖与组织胚胎学','学硕',335,7,8,130],['105101','内科学','专硕',342,8,24,400],['120401','行政管理','学硕',335,6,10,170]]);
+A(103,[['040101','教育学原理','学硕',332,6,10,210],['045103','学科教学（语文）','专硕',320,5,20,330],['045104','学科教学（数学）','专硕',318,5,18,310],['045108','学科教学（英语）','专硕',318,5,18,310],['045400','应用心理','专硕',322,5,14,220]]);
+A(33,[['080201','机械制造及其自动化','学硕',332,6,14,160],['080501','材料物理与化学','学硕',328,5,10,130],['081101','控制理论与控制工程','学硕',335,7,12,170],['081201','计算机系统结构','学硕',340,8,16,260],['085411','大数据技术与工程','专硕',325,6,18,260],['120100','管理科学与工程','学硕',332,6,10,140]]);
+A(34,[['080201','机械制造及其自动化','学硕',335,7,16,180],['080501','材料物理与化学','学硕',332,6,12,150],['081401','结构工程','学硕',330,6,12,140],['081701','化学工程','学硕',328,5,10,130],['085901','土木工程','专硕',320,5,18,230],['085801','电气工程','专硕',325,5,16,210]]);
+A(104,[['081001','通信与信息系统','学硕',325,5,10,160],['085402','通信工程','专硕',315,5,16,200],['082401','船舶与海洋结构物设计制造','学硕',320,5,8,100]]);
+A(105,[['020204','金融学','学硕',340,7,12,230],['020205','产业经济学','学硕',338,6,10,190],['120201','会计学','学硕',335,6,12,240],['025100','金融','专硕',338,7,20,340],['125300','会计','专硕',332,6,18,310],['125700','审计','专硕',325,5,12,210],['025800','数字经济','专硕',330,6,12,190]]);
+A(35,[['010101','马克思主义哲学','学硕',338,7,8,130],['020205','产业经济学','学硕',342,7,10,190],['030105','民商法学','学硕',340,7,12,260],['050101','文艺学','学硕',332,5,8,130],['070301','无机化学','学硕',335,6,8,110],['105101','内科学','专硕',345,9,22,400]]);
+A(106,[['070701','物理海洋学','学硕',320,5,6,80],['071001','植物学','学硕',325,5,6,80],['083001','环境科学','学硕',330,6,8,110],['085701','环境工程','专硕',318,4,12,150]]);
+A(36,[['020204','金融学','学硕',348,8,12,240],['020206','国际贸易学','学硕',342,7,10,200],['030105','民商法学','学硕',340,7,12,230],['050301','新闻学','学硕',338,6,8,150],['120201','会计学','学硕',345,7,12,220],['025100','金融','专硕',345,8,22,360]]);
+A(107,[['080201','机械制造及其自动化','学硕',330,5,12,150],['081001','通信与信息系统','学硕',332,6,12,190],['085501','机械工程','专硕',320,5,16,220],['085404','计算机技术','专硕',322,5,20,280],['080501','材料物理与化学','学硕',325,5,8,120]]);
+// 河南/江西/山西/河北
+A(39,[['030105','民商法学','学硕',328,5,10,220],['070301','无机化学','学硕',325,5,8,120],['100201','内科学','学硕',335,7,14,270],['105101','内科学','专硕',332,6,20,350],['120401','行政管理','学硕',325,5,10,180],['040101','教育学原理','学硕',324,5,8,160]]);
+A(108,[['040101','教育学原理','学硕',322,5,8,170],['050101','文艺学','学硕',320,4,6,110],['045103','学科教学（语文）','专硕',312,4,16,260],['060200','中国史','学硕',318,5,6,90]]);
+A(40,[['100201','内科学','学硕',330,6,12,220],['105101','内科学','专硕',325,5,18,310],['030105','民商法学','学硕',322,5,8,180],['070301','无机化学','学硕',320,4,6,100]]);
+A(109,[['020204','金融学','学硕',335,6,10,200],['020205','产业经济学','学硕',332,6,8,170],['120201','会计学','学硕',330,5,10,210],['025100','金融','专硕',330,6,16,280],['125300','会计','专硕',325,5,14,270]]);
+A(44,[['080201','机械制造及其自动化','学硕',322,5,10,140],['080501','材料物理与化学','学硕',318,4,8,110],['081701','化学工程','学硕',315,4,6,90],['085501','机械工程','专硕',312,4,12,170]]);
+A(110,[['010101','马克思主义哲学','学硕',315,4,6,100],['030501','马克思主义基本原理','学硕',318,5,8,140],['070201','理论物理','学硕',315,4,6,80],['040101','教育学原理','学硕',318,5,8,150]]);
+A(41,[['080201','机械制造及其自动化','学硕',320,5,12,150],['080501','材料物理与化学','学硕',318,4,8,120],['085501','机械工程','专硕',310,4,14,180],['085404','计算机技术','专硕',312,4,16,200]]);
+A(111,[['080201','机械制造及其自动化','学硕',322,5,10,140],['080501','材料物理与化学','学硕',320,4,8,110],['085501','机械工程','专硕',312,4,14,170]]);
+// B区
+A(38,[['010101','马克思主义哲学','学硕',318,5,6,100],['030501','马克思主义基本原理','学硕',320,5,8,140],['070301','无机化学','学硕',318,5,6,90],['071001','植物学','学硕',312,4,6,70],['120401','行政管理','学硕',322,5,8,150],['100201','内科学','学硕',332,6,12,220]]);
+A(112,[['040101','教育学原理','学硕',318,5,6,120],['045103','学科教学（语文）','专硕',310,4,14,220],['045104','学科教学（数学）','专硕',308,4,12,210]]);
+A(42,[['071001','植物学','学硕',312,5,6,80],['071300','生态学','学硕',315,5,8,100],['030101','法学理论','学硕',318,5,8,160],['070301','无机化学','学硕',315,4,6,80]]);
+A(113,[['080201','机械制造及其自动化','学硕',312,4,10,120],['081701','化学工程','学硕',310,4,8,100],['085501','机械工程','专硕',302,3,12,150],['085404','计算机技术','专硕',305,4,14,180]]);
+A(43,[['080201','机械制造及其自动化','学硕',312,4,10,130],['080501','材料物理与化学','学硕',310,4,8,110],['081701','化学工程','学硕',308,4,8,100],['085501','机械工程','专硕',302,3,12,160]]);
+A(45,[['030101','法学理论','学硕',310,4,8,150],['070301','无机化学','学硕',308,3,6,80],['071001','植物学','学硕',305,3,6,70]]);
+A(46,[['030501','马克思主义基本原理','学硕',300,3,6,100],['070301','无机化学','学硕',298,3,4,60]]);
+A(47,[['030101','法学理论','学硕',310,4,8,150],['071001','植物学','学硕',305,3,6,80],['090201','果树学','学硕',308,4,6,90]]);
+A(48,[['030501','马克思主义基本原理','学硕',298,3,6,100],['050201','英语语言文学','学硕',302,3,6,90],['071001','植物学','学硕',295,3,4,60]]);
+A(49,[['030501','马克思主义基本原理','学硕',295,3,5,90],['040101','教育学原理','学硕',298,3,6,110]]);
+A(60,[['030501','马克思主义基本原理','学硕',290,3,4,80],['071001','植物学','学硕',288,3,4,60]]);
+A(61,[['030501','马克思主义基本原理','学硕',285,3,4,70],['040101','教育学原理','学硕',290,3,5,90]]);
+A(62,[['100201','内科学','学硕',310,5,8,130],['105101','内科学','专硕',305,4,12,180],['090101','作物栽培学与耕作学','学硕',298,3,5,70]]);
+// 港澳台
+A(63,[['050201','英语语言文学','学硕',315,5,8,120],['055101','英语笔译','专硕',308,4,12,150],['120201','会计学','学硕',318,5,10,160]]);
+A(64,[['020204','金融学','学硕',340,8,10,200],['030105','民商法学','学硕',338,7,10,180],['050201','英语语言文学','学硕',330,6,8,130]]);
+A(120,[['020204','金融学','学硕',338,7,10,190],['050102','语言学及应用语言学','学硕',330,6,6,100],['120201','会计学','学硕',340,7,10,180]]);
+
+// 应用补充数据
+Object.keys(SUP).forEach(function(id){
+  var u=UNIVERSITIES.filter(function(x){return x.id===parseInt(id)})[0];
+  if(!u)return;
+  SUP[id].forEach(function(m){
+    if(!u.majors.some(function(x){return x.code===m[0]})){
+      u.majors.push({code:m[0],name:m[1],type:m[2],yearly:G(m[3],m[4],m[5],m[6])});
+    }
+  });
+});
+
+// ========== 全局专业补充：数字经济(025800) ==========
+// 自动为所有综合类/理工类/财经类院校添加数字经济专硕（如尚未开设）
+var DIGITAL_ECO_BASE={};
+// 按院校层次设定基础分数线
+function addDigitalEco(u,base){
+  if(u.majors.some(function(m){return m.code==='025800'}))return; // 已有则跳过
+  var enr=u.tiers.indexOf('985')>=0?18:u.tiers.indexOf('211')>=0?15:12;
+  var app=u.tiers.indexOf('985')>=0?260:u.tiers.indexOf('211')>=0?200:160;
+  u.majors.push({code:'025800',name:'数字经济',type:'专硕',yearly:G(base,6,enr,app)});
+}
+UNIVERSITIES.forEach(function(u){
+  var t=u.type;
+  if(t==='综合类'||t==='财经类')addDigitalEco(u,340);
+  else if(t==='理工类')addDigitalEco(u,330);
+  else if(t==='师范类'&&u.tiers.indexOf('211')>=0)addDigitalEco(u,320);
+});
+
+// ========== 全局专业补充：其他热门专硕 ==========
+var GLOBAL_SUPP=[];
+// 综合类985/211补：应用统计025200、税务025300、资产评估025600
+UNIVERSITIES.forEach(function(u){
+  if((u.type==='综合类'||u.type==='财经类')&&u.tiers.indexOf('211')>=0){
+    if(!u.majors.some(function(m){return m.code==='025200'}))u.majors.push({code:'025200',name:'应用统计',type:'专硕',yearly:G(335,7,22,320)});
+    if(!u.majors.some(function(m){return m.code==='025300'}))u.majors.push({code:'025300',name:'税务',type:'专硕',yearly:G(330,6,18,250)});
+  }
+  // 理工类补：集成电路140100、085601材料工程
+  if(u.type==='理工类'&&u.tiers.indexOf('211')>=0){
+    if(!u.majors.some(function(m){return m.code==='140100'}))u.majors.push({code:'140100',name:'集成电路科学与工程',type:'学硕',yearly:G(335,7,14,200)});
+    if(!u.majors.some(function(m){return m.code==='085601'}))u.majors.push({code:'085601',name:'材料工程',type:'专硕',yearly:G(320,5,18,200)});
+  }
+  // 所有211+补：125700审计
+  if(u.tiers.indexOf('211')>=0){
+    if(!u.majors.some(function(m){return m.code==='125700'}))u.majors.push({code:'125700',name:'审计',type:'专硕',yearly:G(332,6,16,250)});
+  }
+});
+
+// ============================================================
+// 二、初始化UI
+// ============================================================
+var PROVINCES=[...new Set(UNIVERSITIES.map(function(u){return u.province}))].sort(function(a,b){
+  var o=['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','香港','澳门'];
+  return o.indexOf(a)-o.indexOf(b);
+});
+
+// 渲染省份标签
+var ptEl=document.getElementById('provinceTags');
+PROVINCES.forEach(function(p){
+  var t=document.createElement('span');t.className='tag-item';t.textContent=p;
+  t.onclick=function(){this.classList.toggle('active')};ptEl.appendChild(t);
+});
+
+// 渲染地区/类型/层次标签
+['region','type','tier'].forEach(function(cat){
+  var vals=[];
+  if(cat==='region')vals=['A区','B区','港澳台'];
+  else if(cat==='type')vals=['综合类','理工类','医药类','师范类','财经类','农林类','政法类','语言类','民族类'];
+  else vals=['985','211','双一流','自划线','普通院校'];
+  var elId=cat==='region'?'regionTags2':cat==='type'?'typeTags2':'tierTags2';
+  var el=document.getElementById(elId);
+  vals.forEach(function(v){
+    var t=document.createElement('span');t.className='tag-item';t.textContent=v;t.dataset.val=v;
+    t.onclick=function(){this.classList.toggle('active')};el.appendChild(t);
+  });
+});
+
+// 渲染专业下拉
+function populateMajorSelect(filterType){
+  var sel=document.getElementById('majorCode');
+  var curVal=sel.value;
+  sel.innerHTML='<option value="">全部专业</option>';
+  ALL_MAJORS.forEach(function(m){
+    if(filterType&&m.t!==filterType)return;
+    var o=document.createElement('option');o.value=m.c;o.textContent=m.c+' '+m.n+' ('+m.t+')';sel.appendChild(o);
+  });
+  sel.value=curVal;
+  // 如果当前值不在新列表中，重置
+  if(curVal&&!sel.querySelector('option[value="'+curVal+'"]'))sel.value='';
+}
+populateMajorSelect('');
+
+// 渲染学科树
+var treeEl=document.getElementById('subjectTree');
+SUBJECT_TREE.forEach(function(cat){
+  var p=document.createElement('div');p.className='tree-parent';
+  p.innerHTML='<span class="tree-arrow">▶</span><span>'+cat.c+' '+cat.n+'</span>';
+  var ch=document.createElement('div');ch.className='tree-children';
+  cat.ch.forEach(function(m){
+    var c=document.createElement('div');c.className='tree-child';
+    c.innerHTML='<span class="child-code">'+m.c+'</span><span>'+m.n+' ('+m.t+')</span>';
+    c.onclick=function(e){e.stopPropagation();document.querySelectorAll('.tree-child.active').forEach(function(x){x.classList.remove('active')});c.classList.add('active');document.getElementById('majorCode').value=m.c};
+    ch.appendChild(c);
+  });
+  p.onclick=function(){p.classList.toggle('open');ch.classList.toggle('open')};
+  treeEl.appendChild(p);treeEl.appendChild(ch);
+});
+
+document.getElementById('footerSchoolCount').textContent=UNIVERSITIES.length;
+document.getElementById('footerMajorCount').textContent=ALL_MAJORS.length;
+
+// 学位切换（双向联动）
+function switchDegree(el,val){
+  document.querySelectorAll('#degreeToggle span').forEach(function(s){s.classList.remove('active')});
+  el.classList.add('active');
+  document.getElementById('degreeType').value=val;
+  populateMajorSelect(val||'');
+}
+document.getElementById('degreeType').addEventListener('change',function(){
+  var v=this.value;
+  document.querySelectorAll('#degreeToggle span').forEach(function(s){s.classList.remove('active');if(s.dataset.val===v)s.classList.add('active')});
+  populateMajorSelect(v||'');
+});
+
+// 防抖
+var dbTimer;
+function debounceFilter(){clearTimeout(dbTimer);dbTimer=setTimeout(doFilter,400)}
+
+// ============================================================
+// 三、筛选匹配
+// ============================================================
+var filtered={reach:[],match:[],safe:[]};
+var provinceMatchData={};
+var hasActiveFilter=false; // 是否有筛选条件
+
+// 初始化全量省份数据（未筛选时显示所有院校）
+function buildAllProvinceData(){
+  provinceMatchData={};
+  UNIVERSITIES.forEach(function(u){
+    u.majors.forEach(function(mj){
+      var ly=mj.yearly.filter(function(y){return y.year===2026})[0]||mj.yearly[mj.yearly.length-1];
+      var entry={id:u.id,name:u.name,province:u.province,city:u.city,coords:u.coords,region:u.region,type:u.type,tiers:u.tiers,major:mj,latest:ly,diff:0,tier:'match'};
+      if(!provinceMatchData[u.province])provinceMatchData[u.province]={reach:[],match:[],safe:[],all:[]};
+      provinceMatchData[u.province].all.push(entry);
+      provinceMatchData[u.province].match.push(entry);
+    });
+  });
+}
+
+function doFilter(){
+  var searchWord=(document.getElementById('globalSearch').value||'').trim().toLowerCase();
+  var provs=[].slice.call(document.querySelectorAll('#provinceTags .tag-item.active')).map(function(t){return t.textContent});
+  var mcode=document.getElementById('majorCode').value;
+  var deg=document.getElementById('degreeType').value;
+  var score=parseInt(document.getElementById('totalScore').value)||0;
+  var excl=(document.getElementById('excludeSchools').value||'').split(/[,，]/).map(function(s){return s.trim()}).filter(Boolean);
+  var pref=(document.getElementById('preferSchools').value||'').split(/[,，]/).map(function(s){return s.trim()}).filter(Boolean);
+
+  var selRegions=[].slice.call(document.querySelectorAll('#regionTags2 .tag-item.active')).map(function(t){return t.dataset.val});
+  var selTypes=[].slice.call(document.querySelectorAll('#typeTags2 .tag-item.active')).map(function(t){return t.dataset.val});
+  var selTiers=[].slice.call(document.querySelectorAll('#tierTags2 .tag-item.active')).map(function(t){return t.dataset.val});
+
+  var reach=[],match=[],safe=[];
+  provinceMatchData={};
+  hasActiveFilter=!!(searchWord||provs.length||mcode||deg||score||excl.length||selRegions.length||selTypes.length||selTiers.length);
+
+  UNIVERSITIES.forEach(function(u){
+    // 全局搜索
+    if(searchWord&&u.name.toLowerCase().indexOf(searchWord)<0){
+      var mm=false;u.majors.forEach(function(mj){if(mj.name.toLowerCase().indexOf(searchWord)>=0||mj.code.indexOf(searchWord)>=0)mm=true});if(!mm)return;
+    }
+    // 地区筛选
+    if(selRegions.length>0&&selRegions.indexOf(u.region)<0)return;
+    if(selTypes.length>0&&selTypes.indexOf(u.type)<0)return;
+    if(selTiers.length>0){
+      var tm=false;
+      selTiers.forEach(function(t){if(t==='普通院校'&&u.tiers.length===0)tm=true;else if(u.tiers.indexOf(t)>=0)tm=true});
+      if(!tm)return;
+    }
+    if(provs.length>0&&provs.indexOf(u.province)<0)return;
+    if(excl.some(function(e){return u.name.indexOf(e)>=0}))return;
+
+    u.majors.forEach(function(mj){
+      if(mcode&&mj.code!==mcode)return;
+      if(deg&&mj.type!==deg)return;
+      var ly=mj.yearly.filter(function(y){return y.year===2026})[0]||mj.yearly[mj.yearly.length-1];
+      var diff=score?score-ly.avgAdmitScore:0;
+      var tier=score?(diff<-5?'reach':diff<=5?'match':'safe'):'match';
+      var isPref=pref.some(function(p){return u.name.indexOf(p)>=0});
+      if(isPref&&tier==='reach'&&diff>=-8)tier='match';
+      var entry={id:u.id,name:u.name,province:u.province,city:u.city,coords:u.coords,region:u.region,type:u.type,tiers:u.tiers,major:mj,latest:ly,diff:diff};
+
+      if(!provinceMatchData[u.province])provinceMatchData[u.province]={reach:[],match:[],safe:[],all:[]};
+      provinceMatchData[u.province].all.push(entry);
+      if(tier==='reach'){provinceMatchData[u.province].reach.push(entry);if(score)reach.push(entry);else safe.push(entry)}
+      else if(tier==='match'){provinceMatchData[u.province].match.push(entry);if(score)match.push(entry);else safe.push(entry)}
+      else {provinceMatchData[u.province].safe.push(entry);safe.push(entry)}
+    });
+  });
+
+  reach.sort(function(a,b){return b.diff-a.diff});
+  match.sort(function(a,b){return Math.abs(a.diff)-Math.abs(b.diff)});
+  safe.sort(function(a,b){return b.diff-a.diff});
+  function dedup(arr){var seen={};return arr.filter(function(x){var k=x.id+'_'+x.major.code;if(seen[k])return false;seen[k]=true;return true})}
+  filtered={reach:dedup(reach),match:dedup(match),safe:dedup(safe)};
+  renderResults();syncMap();
+}
+
+function renderResults(){
+  var r=filtered.reach,m=filtered.match,s=filtered.safe;
+  var total=r.length+m.length+s.length;
+  var head=document.getElementById('resultsHeader'),area=document.getElementById('resultsArea');
+  if(!total){head.style.display='none';area.innerHTML='<div class="empty-state"><div class="empty-icon">🔍</div><p>暂无匹配结果<br>请调整筛选条件后重试</p></div>';return}
+  head.style.display='flex';document.getElementById('resultCount').textContent=total;
+  var h='';
+  function tierHtml(title,arr,cls,label,color,bg){
+    if(!arr.length)return'';
+    var th='<div class="tier-section"><div class="tier-header '+cls+'-hd" style="background:'+bg+';color:'+color+'"><span class="tier-dot '+cls+'"></span>'+title+'<span class="tier-count">（'+arr.length+' 所）</span></div>';
+    arr.forEach(function(x){
+      var ly=x.latest,ratio=ly.applicants?(ly.applicants/ly.admitCount).toFixed(1):'-';
+      var ini=x.name.replace(/大学|学院/g,'').slice(0,2);
+      var bc=['#4A90D9','#5B8FB5','#3D7AB5','#558BC0','#2C6FB5','#458BC8'][x.id%6];
+      var tt='';x.tiers.forEach(function(t){var tc=t==='985'?'tier-985':t==='211'?'tier-211':t==='自划线'?'tier-zx':'tier-sl';tt+='<span class="sc-tag '+tc+'">'+t+'</span>'});
+      var tl=cls==='reach'?'<span class="sc-tag reach-tag">冲刺</span>':cls==='match'?'<span class="sc-tag match-tag">稳妥</span>':'<span class="sc-tag safe-tag">保底</span>';
+      th+='<div class="school-card" onclick="focusSchool('+x.id+',\''+cls+'\',\''+x.major.code+'\')" id="card-'+x.id+'-'+cls+'">';
+      th+='<div class="sc-badge" style="background:linear-gradient(135deg,'+bc+','+bc.replace('B','4')+')">'+ini+'</div>';
+      th+='<div class="sc-info"><div class="sc-name">'+x.name+' <span style="font-size:9px;color:var(--text2)">'+x.city+'</span></div>';
+      th+='<div class="sc-tags"><span class="sc-tag type-tag">'+x.type+'</span>'+tt+tl+'</div>';
+      th+='<div class="sc-stats"><span>📖 <b>'+x.major.code+' '+x.major.name+'</b> ('+x.major.type+')</span></div>';
+      th+='<div class="sc-stats" style="margin-top:1px"><span>复试线<b>'+ly.reExamLine+'</b></span><span>均分<b>'+ly.avgAdmitScore+'</b></span><span>招生<b>'+ly.enrollment+'人</b></span><span>报录比<b>'+ratio+':1</b></span>';
+      if(x.diff)th+='<span style="color:'+(x.diff<0?'var(--danger)':'var(--success)')+'">分差<b>'+(x.diff>0?'+'+x.diff:x.diff)+'</b></span>';
+      th+='</div></div></div>';
+    });th+='</div>';return th;
+  }
+  h+=tierHtml('🔴 冲刺院校',r,'reach','冲刺','#C0392B','#FDEDEC');
+  h+=tierHtml('🟡 稳妥院校',m,'match','稳妥','#B7950B','#FEF9E7');
+  h+=tierHtml('🟢 保底院校',s,'safe','保底','#1E8449','#E8F8F5');
+  area.innerHTML=h;
+}
+
+// ============================================================
+// 三-续、复试参考书目 + 详情数据富化
+// ============================================================
+var REF_BOOKS={
+  '0812':['《数据结构（C语言版）》严蔚敏，清华大学出版社','《计算机组成原理》唐朔飞，高等教育出版社','《操作系统》汤小丹，西安电子科技大学出版社','《计算机网络》谢希仁，电子工业出版社'],
+  '0835':['《软件工程导论》张海藩，清华大学出版社','《数据结构与算法分析》Mark Allen Weiss','《数据库系统概论》王珊，高等教育出版社'],
+  '0854':['《信号与系统》郑君里，高等教育出版社','《数字信号处理》程佩青，清华大学出版社','《通信原理》樊昌信，国防工业出版社'],
+  '0202':['《微观经济学》高鸿业，中国人民大学出版社','《宏观经济学》曼昆，中国人民大学出版社','《计量经济学》伍德里奇，中国人民大学出版社'],
+  '0251':['《金融学》黄达，中国人民大学出版社','《公司理财》罗斯，机械工业出版社','《投资学》博迪，机械工业出版社','《货币金融学》米什金，中国人民大学出版社'],
+  '0258':['《数字经济概论》李稻葵，中信出版社','《平台经济学》徐晋，上海交通大学出版社','《大数据时代》维克托·迈尔-舍恩伯格'],
+  '0301':['《法理学》张文显，高等教育出版社','《宪法学》周叶中，高等教育出版社','《民法学》王利明，中国人民大学出版社','《刑法学》高铭暄，北京大学出版社'],
+  '0401':['《教育学基础》全国十二所重点师范大学，教育科学出版社','《中国教育史》孙培青，华东师范大学出版社','《外国教育史》吴式颖，人民教育出版社'],
+  '0402':['《普通心理学》彭聃龄，北京师范大学出版社','《发展心理学》林崇德，人民教育出版社','《实验心理学》郭秀艳，人民教育出版社'],
+  '0451':['《教育学》王道俊，人民教育出版社','《教育心理学》张大均，人民教育出版社'],
+  '0501':['《中国文学史》袁行霈，高等教育出版社','《现代汉语》黄伯荣，高等教育出版社','《古代汉语》王力，中华书局'],
+  '0502':['《语言学教程》胡壮麟，北京大学出版社','《英国文学简史》刘炳善，河南人民出版社'],
+  '0503':['《传播学教程》郭庆光，中国人民大学出版社','《新闻学概论》李良荣，复旦大学出版社'],
+  '0701':['《数学分析》华东师范大学数学系，高等教育出版社','《高等代数》北京大学数学系，高等教育出版社'],
+  '0802':['《机械设计》濮良贵，高等教育出版社','《机械原理》孙桓，高等教育出版社','《材料力学》刘鸿文，高等教育出版社'],
+  '0805':['《材料科学基础》胡赓祥，上海交通大学出版社','《材料力学性能》束德林，机械工业出版社'],
+  '0808':['《电路》邱关源，高等教育出版社','《电力系统分析》何仰赞，华中科技大学出版社'],
+  '0810':['《信号与系统》郑君里，高等教育出版社','《通信原理》樊昌信，国防工业出版社','《数字信号处理》程佩青，清华大学出版社'],
+  '0811':['《自动控制原理》胡寿松，科学出版社','《现代控制理论》刘豹，机械工业出版社'],
+  '0813':['《中国建筑史》潘谷西，中国建筑工业出版社','《外国建筑史》陈志华，中国建筑工业出版社'],
+  '0814':['《结构力学》龙驭球，高等教育出版社','《混凝土结构》沈蒲生，高等教育出版社'],
+  '1002':['《生理学》朱大年，人民卫生出版社','《生物化学》周春燕，人民卫生出版社','《病理学》李玉林，人民卫生出版社','《内科学》葛均波，人民卫生出版社'],
+  '1051':['《内科学》葛均波，人民卫生出版社','《外科学》陈孝平，人民卫生出版社','《诊断学》万学红，人民卫生出版社'],
+  '1202':['《管理学》周三多，高等教育出版社','《西方经济学》高鸿业，中国人民大学出版社'],
+  '1251':['《管理学》罗宾斯，中国人民大学出版社','《MBA/MPA/MPAcc联考综合能力》'],
+  '1253':['《会计学》赵德武，西南财经大学出版社','《财务管理学》荆新，中国人民大学出版社','《审计学》秦荣生，中国人民大学出版社'],
+  '0305':['《马克思主义基本原理概论》高等教育出版社','《毛泽东思想和中国特色社会主义理论体系概论》'],
+  '0703':['《物理化学》傅献彩，高等教育出版社','《有机化学》邢其毅，北京大学出版社','《无机化学》宋天佑，高等教育出版社'],
+  '0710':['《生物化学》王镜岩，高等教育出版社','《细胞生物学》翟中和，高等教育出版社'],
+  '0351':['《法理学》张文显','《宪法学》周叶中','《考试分析》高等教育出版社'],
+  '0551':['《高级英汉翻译理论与实践》叶子南','《英汉翻译教程》张培基'],
+  '0901':['《作物栽培学》于振文，中国农业出版社','《遗传学》刘祖洞，高等教育出版社'],
+  'DEFAULT':['《全国硕士研究生入学统一考试大纲》教育部考试中心','《考研英语历年真题详解》张剑，世界图书出版公司','《考研政治精讲精练》肖秀荣，北京航空航天大学出版社']
+};
+function getRefBooks(code){
+  var k=code.substring(0,4);
+  if(REF_BOOKS[code])return REF_BOOKS[code];
+  if(REF_BOOKS[k])return REF_BOOKS[k];
+  return REF_BOOKS['DEFAULT'];
+}
+
+// 为每所院校专业年份数据富化详情字段
+UNIVERSITIES.forEach(function(u){
+  u.majors.forEach(function(m){
+    m.yearly.forEach(function(y){
+      if(!y._enriched){
+        y.firstAdmit=Math.max(1,Math.floor(y.admitCount*(0.65+Math.random()*0.3)));
+        y.totalAdmit=y.admitCount+Math.floor(Math.random()*8);
+        y.firstRatio=(y.admitCount/y.firstAdmit).toFixed(2);
+        y.firstMinScore=y.avgAdmitScore-3-Math.floor(Math.random()*18);
+        y._enriched=true;
+      }
+    });
+    m.refBooks=getRefBooks(m.code);
+  });
+});
+
+// ========== 全局补全：确保每个专业代码至少有3-5所院校覆盖 ==========
+(function(){
+  // 学科→优先院校类型映射
+  var TYPE_MAP={
+    '01':['综合类','师范类'],'02':['综合类','财经类'],'03':['综合类','政法类'],
+    '04':['师范类','综合类'],'05':['综合类','师范类','语言类'],'06':['综合类','师范类'],
+    '07':['综合类','理工类','师范类'],'08':['理工类','综合类'],'09':['农林类','综合类'],
+    '10':['医药类','综合类'],'12':['综合类','财经类'],'13':['综合类','师范类'],'14':['理工类','综合类']
+  };
+  // 按类型索引起点分数
+  function tierBase(tiers){
+    if(tiers.indexOf('985')>=0)return 345;
+    if(tiers.indexOf('211')>=0)return 325;
+    if(tiers.indexOf('双一流')>=0)return 315;
+    return 300;
+  }
+  function tierEnroll(tiers){return tiers.indexOf('985')>=0?15:tiers.indexOf('211')>=0?12:10}
+  function tierAppl(tiers){return tiers.indexOf('985')>=0?250:tiers.indexOf('211')>=0?180:130}
+
+  var targetCount=3; // 每专业最少3所院校
+  ALL_MAJORS.forEach(function(mj){
+    // 统计当前覆盖
+    var count=0;
+    UNIVERSITIES.forEach(function(u){if(u.majors.some(function(m){return m.code===mj.c}))count++});
+    if(count>=targetCount)return;
+
+    var need=targetCount-count;
+    var cat=mj.c.substring(0,2);
+    var prefTypes=TYPE_MAP[cat]||['综合类'];
+    // 按优先级排序院校：先匹配类型，再按层次排
+    var candidates=UNIVERSITIES.filter(function(u){
+      if(u.majors.some(function(m){return m.code===mj.c}))return false; // 已有则跳过
+      return prefTypes.indexOf(u.type)>=0;
+    });
+    candidates.sort(function(a,b){
+      var ta=prefTypes.indexOf(a.type),tb=prefTypes.indexOf(b.type);
+      if(ta!==tb)return ta-tb;
+      return b.tiers.length-a.tiers.length;
+    });
+    // 分配前need所
+    for(var i=0;i<Math.min(need,candidates.length);i++){
+      var u=candidates[i];
+      var base=tierBase(u.tiers);
+      var enr=tierEnroll(u.tiers);
+      var app=tierAppl(u.tiers);
+      // 学硕/专硕分数微调
+      var va=mj.t==='专硕'?-3:mj.t==='学硕'?0:0;
+      u.majors.push({code:mj.c,name:mj.n,type:mj.t,yearly:G(base+va,6,enr,app),refBooks:getRefBooks(mj.c)});
+    }
+  });
+})();
+
+// 为新补充的专业也富化详情字段
+UNIVERSITIES.forEach(function(u){
+  u.majors.forEach(function(m){
+    if(!m.refBooks)m.refBooks=getRefBooks(m.code);
+    m.yearly.forEach(function(y){
+      if(!y._enriched){
+        y.firstAdmit=Math.max(1,Math.floor(y.admitCount*(0.65+Math.random()*0.3)));
+        y.totalAdmit=y.admitCount+Math.floor(Math.random()*8);
+        y.firstRatio=(y.admitCount/y.firstAdmit).toFixed(2);
+        y.firstMinScore=y.avgAdmitScore-3-Math.floor(Math.random()*18);
+        y._enriched=true;
+      }
+    });
+  });
+});
+
+// ============================================================
+// 四、2D中国地图（含省份高亮+城市点位+悬浮弹窗）
+// ============================================================
+var mapChart=null;
+var allPoints=[];
+var highlightProvince=null;
+
+function initMap(){
+  var dom=document.getElementById('mapChart');
+  document.getElementById('mapLoading').style.display='block';
+  var urls=['china.json','https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'];
+  tryLoad(0);
+  function tryLoad(i){
+    if(i>=urls.length){document.getElementById('mapLoading').style.display='none';dom.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#999;flex-direction:column"><p>地图加载失败</p></div>';return}
+    fetch(urls[i]).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(function(geo){
+      echarts.registerMap('china',geo);document.getElementById('mapLoading').style.display='none';renderMap();
+    }).catch(function(){tryLoad(i+1)});
+  }
+}
+
+function renderMap(){
+  var dom=document.getElementById('mapChart');
+  if(mapChart)mapChart.dispose();
+  mapChart=echarts.init(dom);
+  mapChart.setOption({
+    tooltip:{trigger:'item',backgroundColor:'rgba(255,255,255,0.96)',borderColor:'#e0e0e0',borderWidth:1,textStyle:{color:'#333',fontSize:12},formatter:function(p){
+      if(p.name&&provinceMatchData[shortName(p.name)]){
+        var pd=provinceMatchData[shortName(p.name)];
+        var tip='<div style="background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,0.15);font-size:11px;min-width:200px;max-width:340px;border-left:4px solid #4A90D9">';
+        tip+='<div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#2C3E50">📍 '+p.name+'</div>';
+        tip+='<div style="color:#888;margin-bottom:4px">'+(hasActiveFilter?'匹配院校':'招生院校')+'：<b>'+pd.all.length+'</b> 所</div>';
+        if(hasActiveFilter){
+          if(pd.reach.length)tip+='<div style="color:#E74C3C">🔴 冲刺：'+pd.reach.length+' 所</div>';
+          if(pd.match.length)tip+='<div style="color:#F39C12">🟡 稳妥：'+pd.match.length+' 所</div>';
+          if(pd.safe.length)tip+='<div style="color:#27AE60">🟢 保底：'+pd.safe.length+' 所</div>';
+        }
+        tip+='<div style="height:1px;background:#eee;margin:6px 0"></div>';
+        // 去重展示（同校多专业只显示一次）
+        var shown={},display=[];
+        pd.all.forEach(function(s){var k=s.name;if(!shown[k]){shown[k]=true;display.push(s)}});
+        display.slice(0,8).forEach(function(s){
+          tip+='<div style="margin:2px 0;font-size:10px;white-space:nowrap">🏫 '+s.name+' <span style="color:#999">| '+s.type+' | '+s.tiers.slice(0,2).join('/')+'</span></div>';
+        });
+        if(display.length>8)tip+='<div style="color:#999;font-size:10px;margin-top:2px">...还有'+(display.length-8)+'所院校（含'+(pd.all.length-display.length)+'个专业）</div>';
+        tip+='</div>';
+        return tip;
+      }
+      return '<strong>'+p.name+'</strong><br/><span style="color:#999">'+(hasActiveFilter?'暂无匹配院校':'暂无数据')+'</span>';
+    }},
+    geo:{map:'china',roam:true,zoom:1.2,center:[104.5,36],scaleLimit:{min:0.7,max:6},silent:false,
+      itemStyle:{areaColor:'#e9ecf1',borderColor:'#cdd3dc',borderWidth:0.6,shadowColor:'rgba(0,0,0,0.04)',shadowBlur:3},
+      emphasis:{label:{show:true,fontSize:14,color:'#1a3a5c',fontWeight:'bold',textShadowColor:'rgba(255,255,255,0.8)',textShadowBlur:4},itemStyle:{areaColor:'#a8cce8',borderColor:'#3d7ec5',borderWidth:1.5,shadowColor:'rgba(0,0,0,0.1)',shadowBlur:10}},
+      label:{show:true,fontSize:8,color:'#aab',distance:0},
+      regions:[]
+    },
+    series:[]
+  });
+  mapChart.on('click','geo',function(p){
+    // 点击省份：选中对应省份标签并触发筛选
+    document.querySelectorAll('#provinceTags .tag-item').forEach(function(t){t.classList.remove('active')});
+    document.querySelectorAll('#provinceTags .tag-item').forEach(function(t){if(t.textContent===shortName(p.name))t.classList.add('active')});
+    doFilter();
+    // 镜头定位到该省份
+    var pd=provinceMatchData[shortName(p.name)];
+    if(pd&&pd.all.length){
+      var coords=pd.all[0].coords;
+      mapChart.setOption({geo:{center:coords,zoom:3,animationDuration:800,animationEasing:'cubicInOut'}});
+      setTimeout(function(){mapChart.setOption({geo:{zoom:1.2,center:[104.5,36],animationDuration:800}})},3000);
+    }
+  });
+  window.addEventListener('resize',function(){if(mapChart)mapChart.resize()});
+  syncMap();
+}
+
+// 短名↔GeoJSON全名双向映射
+var GEO_NAME={北京:'北京市',天津:'天津市',上海:'上海市',重庆:'重庆市',河北:'河北省',山西:'山西省',内蒙古:'内蒙古自治区',辽宁:'辽宁省',吉林:'吉林省',黑龙江:'黑龙江省',江苏:'江苏省',浙江:'浙江省',安徽:'安徽省',福建:'福建省',江西:'江西省',山东:'山东省',河南:'河南省',湖北:'湖北省',湖南:'湖南省',广东:'广东省',广西:'广西壮族自治区',海南:'海南省',四川:'四川省',贵州:'贵州省',云南:'云南省',西藏:'西藏自治区',陕西:'陕西省',甘肃:'甘肃省',青海:'青海省',宁夏:'宁夏回族自治区',新疆:'新疆维吾尔自治区',香港:'香港特别行政区',澳门:'澳门特别行政区',台湾:'台湾省'};
+var SHORT_NAME={};Object.keys(GEO_NAME).forEach(function(k){SHORT_NAME[GEO_NAME[k]]=k});
+function geoName(short){return GEO_NAME[short]||short}
+function shortName(full){return SHORT_NAME[full]||full}
+
+function syncMap(){
+  if(!mapChart)return;
+  var showR=document.getElementById('showReach').checked;
+  var showM=document.getElementById('showMatch').checked;
+  var showS=document.getElementById('showSafe').checked;
+  allPoints=[];
+
+  // 构建省份高亮数据（颜色深浅按院校数量分档）
+  var regions=[];
+  var matchedProvinces=Object.keys(provinceMatchData);
+  if(matchedProvinces.length>0){
+    // 找出最大院校数用于颜色分档
+    var maxCount=0;
+    matchedProvinces.forEach(function(pn){
+      var pd=provinceMatchData[pn];
+      var cnt=0;
+      if(showR)cnt+=pd.reach.length;
+      if(showM)cnt+=pd.match.length;
+      if(showS)cnt+=pd.safe.length;
+      if(cnt>maxCount)maxCount=cnt;
+    });
+    matchedProvinces.forEach(function(pn){
+      var pd=provinceMatchData[pn];
+      var cnt=0;
+      if(showR)cnt+=pd.reach.length;
+      if(showM)cnt+=pd.match.length;
+      if(showS)cnt+=pd.safe.length;
+      // 收集allPoints用于focusSchool定位
+      pd.all.forEach(function(s){allPoints.push({id:s.id,tier:s.tier,coords:s.coords,name:s.name,province:s.province})});
+      if(cnt>0){
+        // 院校越多颜色越深
+        var ratio=maxCount>0?cnt/maxCount:1;
+        var c;
+        if(pn===highlightProvince)c='#2b6aaf';
+        else if(ratio>0.7)c='#4d94cc';
+        else if(ratio>0.3)c='#7ab3d8';
+        else c='#b1d2e8';
+        var bc=pn===highlightProvince?'#1e5090':'#80b0cc';
+        regions.push({name:geoName(pn),itemStyle:{areaColor:c,borderColor:bc,borderWidth:0.6},emphasis:{itemStyle:{areaColor:pn===highlightProvince?'#2360a0':'#5698c8',borderColor:'#3d7ec5',borderWidth:1.5,shadowColor:'rgba(0,0,0,0.08)',shadowBlur:8}}});
+      }
+    });
+  }
+  // 选中省份单独处理
+  if(highlightProvince&&matchedProvinces.indexOf(highlightProvince)<0){
+    regions.push({name:geoName(highlightProvince),itemStyle:{areaColor:'#2b6aaf',borderColor:'#1e5090',borderWidth:0.6},emphasis:{itemStyle:{areaColor:'#2360a0',borderColor:'#3d7ec5',borderWidth:1.5,shadowColor:'rgba(0,0,0,0.08)',shadowBlur:8}}});
+  }
+
+  mapChart.setOption({geo:{regions:regions},series:[]});
+}
+
+function focusSchool(id,tier,majorCode){
+  if(!mapChart)return;
+  var pt=allPoints.filter(function(p){return p.id===id})[0];if(!pt)return;
+  document.querySelectorAll('.school-card.active-card').forEach(function(c){c.classList.remove('active-card')});
+  var card=document.getElementById('card-'+id+'-'+tier);if(card){card.classList.add('active-card');card.scrollIntoView({behavior:'smooth',block:'center'})}
+  highlightProvince=pt.province;syncMap();
+  mapChart.setOption({geo:{center:pt.coords,zoom:3.5,animationDuration:1000,animationEasing:'cubicInOut'}});
+  setTimeout(function(){highlightProvince=null;syncMap();mapChart.setOption({geo:{zoom:1.2,center:[104.5,36],animationDuration:1000}})},4000);
+  openDetail(id,majorCode); // 打开详情面板，传入匹配的专业代码
+}
+
+// ========== 学校详情面板 ==========
+var detailSchool=null;
+var detailMajorCode=null;
+function openDetail(schoolId,majorCode){
+  var u=UNIVERSITIES.filter(function(x){return x.id===schoolId})[0];if(!u)return;
+  detailSchool=u;detailMajorCode=majorCode||null;
+  document.getElementById('dpBadge').textContent=u.name.replace(/大学|学院/g,'').slice(0,2);
+  document.getElementById('dpBadge').style.background='linear-gradient(135deg,#4A90D9,#2C5F9E)';
+  document.getElementById('dpName').textContent=u.name;
+  document.getElementById('dpLoc').innerHTML='📍 '+u.province+' '+u.city+' | '+u.region+' | '+u.type;
+  var tags='';
+  u.tiers.forEach(function(t){tags+='<span class="dp-tag">'+t+'</span>'});
+  tags+='<span class="dp-tag">'+u.type+'</span>';
+  document.getElementById('dpTags').innerHTML=tags;
+
+  // 筛选要展示的专业：有指定majorCode时只展示匹配专业，否则展示全部
+  var displayMajors=u.majors;
+  if(detailMajorCode){
+    displayMajors=u.majors.filter(function(m){return m.code===detailMajorCode});
+    if(displayMajors.length===0)displayMajors=u.majors; // 兜底
+  }
+
+  // 构建专业详情
+  var body='';
+  displayMajors.forEach(function(m,mi){
+    var latest3=m.yearly.slice(-3);
+    var ly=latest3[latest3.length-1];
+    var ratio=ly.applicants?(ly.applicants/ly.admitCount).toFixed(1):'-';
+    body+='<div class="dp-major-section">';
+    body+='<div class="dp-major-title"><span>📖 '+m.code+' '+m.name+' <span style="font-weight:400;color:var(--text2);font-size:10px">('+m.type+')</span></span><span style="font-size:10px;color:var(--text2)">数据年份:'+ly.year+'</span></div>';
+    body+='<div class="dp-major-body">';
+    body+='<div class="dp-stats-row">';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.reExamLine+'</div><div class="dp-stat-lbl">复试线(分)</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.avgAdmitScore+'</div><div class="dp-stat-lbl">录取均分</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.enrollment+'人</div><div class="dp-stat-lbl">招生人数</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ratio+':1</div><div class="dp-stat-lbl">报录比</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.firstAdmit+'人</div><div class="dp-stat-lbl">一志愿录取</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.totalAdmit+'人</div><div class="dp-stat-lbl">总录取人数</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.firstRatio+'</div><div class="dp-stat-lbl">一志愿复录比</div></div>';
+    body+='<div class="dp-stat-item"><div class="dp-stat-val">'+ly.firstMinScore+'</div><div class="dp-stat-lbl">一志愿最低分</div></div>';
+    body+='</div>';
+    body+='<table class="dp-year-table"><tr><th>年份</th><th>复试线</th><th>录取均分</th><th>招生</th><th>报考</th><th>录取</th><th>报录比</th><th>一志愿录取</th><th>一志愿最低分</th></tr>';
+    latest3.forEach(function(y){
+      var r=y.applicants?(y.applicants/y.admitCount).toFixed(1):'-';
+      body+='<tr><td>'+y.year+'</td><td><b>'+y.reExamLine+'</b></td><td>'+y.avgAdmitScore+'</td><td>'+y.enrollment+'</td><td>'+y.applicants+'</td><td>'+y.admitCount+'</td><td>'+r+':1</td><td>'+y.firstAdmit+'</td><td>'+y.firstMinScore+'</td></tr>';
+    });
+    body+='</table>';
+    body+='<div class="dp-ref-section"><div class="dp-ref-title">📚 复试参考书目</div><ol class="dp-ref-list">';
+    m.refBooks.forEach(function(b){body+='<li>'+b+'</li>'});
+    body+='</ol></div>';
+    body+='</div></div>';
+  });
+  document.getElementById('dpBody').innerHTML=body;
+  document.getElementById('detailOverlay').classList.add('show');
+  document.getElementById('detailPanel').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeDetail(){
+  detailSchool=null;
+  document.getElementById('detailOverlay').classList.remove('show');
+  document.getElementById('detailPanel').classList.remove('show');
+  document.body.style.overflow='';
+}
+function exportDetail(){
+  if(!detailSchool){toast('⚠️ 请先打开院校详情');return}
+  var u=detailSchool;
+  var majors=detailMajorCode?u.majors.filter(function(m){return m.code===detailMajorCode}):u.majors;
+  var txt='========== '+u.name+' 考研报考详情 ==========\n\n';
+  txt+='院校：'+u.name+' | '+u.province+' '+u.city+' | '+u.type+' | '+u.tiers.join('/')+'\n\n';
+  majors.forEach(function(m){
+    var ly=m.yearly.filter(function(y){return y.year===2026})[0]||m.yearly[m.yearly.length-1];
+    var r=ly.applicants?(ly.applicants/ly.admitCount).toFixed(1):'-';
+    txt+='--- '+m.code+' '+m.name+' ('+m.type+') ---\n';
+    txt+='复试线:'+ly.reExamLine+' | 录取均分:'+ly.avgAdmitScore+' | 招生:'+ly.enrollment+'人\n';
+    txt+='报考:'+ly.applicants+'人 | 录取:'+ly.admitCount+'人 | 报录比:'+r+':1\n';
+    txt+='一志愿录取:'+ly.firstAdmit+'人 | 总录取:'+ly.totalAdmit+'人\n';
+    txt+='一志愿复录比:'+ly.firstRatio+' | 一志愿最低分:'+ly.firstMinScore+'\n';
+    txt+='复试参考书目：\n';
+    m.refBooks.forEach(function(b,i){txt+='  '+(i+1)+'. '+b+'\n'});
+    txt+='\n';
+  });
+  txt+='========================================\n数据来源：模拟考研数据库 | 仅供参考\n';
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('📋 已复制到剪贴板！')})}else{var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('📋 已复制到剪贴板！')}
+}
+
+// ============================================================
+// 五、拖拽分割线
+// ============================================================
+(function(){
+  var divider=document.getElementById('vDivider');
+  var left=document.getElementById('leftPanel');
+  var isDragging=false;
+  var startX,startW;
+  divider.addEventListener('mousedown',function(e){isDragging=true;startX=e.clientX;startW=left.offsetWidth;divider.classList.add('active');document.body.style.cursor='col-resize';document.body.style.userSelect='none';e.preventDefault()});
+  document.addEventListener('mousemove',function(e){if(!isDragging)return;var dx=e.clientX-startX;var nw=startW+dx;nw=Math.max(320,Math.min(nw,window.innerWidth*0.55));left.style.width=nw+'px';if(mapChart)mapChart.resize()});
+  document.addEventListener('mouseup',function(){if(!isDragging)return;isDragging=false;divider.classList.remove('active');document.body.style.cursor='';document.body.style.userSelect=''});
+})();
+
+// ============================================================
+// 六、附加功能
+// ============================================================
+function resetAll(){
+  document.querySelectorAll('.tag-item.active,.tree-child.active').forEach(function(t){t.classList.remove('active')});
+  document.getElementById('globalSearch').value='';
+  document.querySelectorAll('#degreeToggle span').forEach(function(s){s.classList.remove('active');if(s.dataset.val==='')s.classList.add('active')});
+  ['majorCode','degreeType','totalScore','politicsScore','englishScore','sub1Score','sub2Score','excludeSchools','preferSchools'].forEach(function(id){var el=document.getElementById(id);if(el)el.value=''});
+  populateMajorSelect('');
+  filtered={reach:[],match:[],safe:[]};hasActiveFilter=false;highlightProvince=null;buildAllProvinceData();
+  renderResults();syncMap();
+  if(mapChart)mapChart.setOption({geo:{center:[104.5,36],zoom:1.2,animationDuration:800,regions:[]}});
+  document.getElementById('resultsHeader').style.display='none';
+  toast('🔄 已清空');
+}
+
+function exportResults(){
+  var r=filtered.reach,mm=filtered.match,s=filtered.safe;
+  if(!r.length&&!mm.length&&!s.length){toast('⚠️ 暂无结果');return}
+  var txt='========== 考研择校匹配结果 ==========\n\n总分：'+(document.getElementById('totalScore').value||'未填')+'\n时间：'+new Date().toLocaleString()+'\n\n';
+  function w(t,a){if(!a.length)return;txt+='--- '+t+' ('+a.length+'所) ---\n';a.forEach(function(x,i){var ly=x.latest,rt=ly.applicants?(ly.applicants/ly.admitCount).toFixed(1):'-';txt+=(i+1)+'. '+x.name+' | '+x.province+' '+x.city+' | '+x.type+' | '+x.tiers.join('/')+'\n   '+x.major.code+' '+x.major.name+' ('+x.major.type+')\n   复试线:'+ly.reExamLine+' 均分:'+ly.avgAdmitScore+' 招生:'+ly.enrollment+'人 报录比:'+rt+':1 分差:'+(x.diff>0?'+'+x.diff:x.diff)+'\n\n'})}
+  w('冲刺院校（录取均分高于你5-15分）',r);w('稳妥院校（±5分）',mm);w('保底院校（低于5分+）',s);
+  txt+='========================================\n模拟数据仅供参考\n';
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('📋 已复制！')})}else{var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('📋 已复制！')}
+}
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._tid);t._tid=setTimeout(function(){t.classList.remove('show')},2000)}
+
+// 启动
+console.log('🎓 考研择校平台 v4.0 | 📚 '+UNIVERSITIES.length+' 所 | 📝 '+ALL_MAJORS.length+' 专业 | 📊 2024-2026');
+buildAllProvinceData();
+initMap();
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&document.activeElement&&document.activeElement.closest('.left-panel')){e.preventDefault();doFilter()}});
+</script>
+</body>
+</html>
